@@ -61,6 +61,7 @@ second copy. The helper expects GitHub-style <code>origin</code> remotes,
 
 ## lazygit and delta
 
-The <code>lg</code> alias starts lazygit. Its UI-specific settings and pager
+The <code>lg</code> shell function starts lazygit and follows its final
+repository directory on successful exit. Its UI-specific settings and pager
 choices are described in the [lazygit guide](lazygit.md). Terminal
 <code>git diff</code> continues to use delta directly.
