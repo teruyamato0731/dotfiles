@@ -7,9 +7,29 @@ lazygit
 lg
 ~~~
 
-The <code>lg</code> alias is defined by mise and is available in Bash and
-zsh. No lazygit keybindings are replaced by this repository, so the standard
+The <code>lg</code> shell function is available in Bash and zsh and passes
+arguments through to lazygit. Unlike the standalone <code>lazygit</code>
+command, it can update the current shell's working directory on exit.
+No lazygit keybindings are replaced by this repository, so the standard
 in-app help remains available with <code>?</code>.
+
+## Directory switching and shortcuts
+
+Run <code>lg</code> or press <code>Ctrl-X Ctrl-G</code> at an interactive Bash
+or zsh prompt. After switching repositories or worktrees in lazygit, quit
+with <code>q</code> to follow the final repository directory in the shell.
+Use <code>Shift-Q</code> to quit without changing the shell directory.
+
+The wrapper uses lazygit's
+[LAZYGIT_NEW_DIR_FILE](https://github.com/jesseduffield/lazygit/blob/v0.66.2/README.md#changing-directory-on-exit)
+mechanism with a unique temporary file per invocation. It removes the file
+on normal return, changes directory only on successful exit when a valid
+new directory is reported, and preserves lazygit's exit status unless the
+directory change fails.
+
+WezTerm's <code>Ctrl-Shift-G</code> shortcut is separate: it starts lazygit
+in a new tab and does not change the original shell's directory. See
+[WezTerm and Docker integration](wezterm.md).
 
 ## UI settings
 

@@ -35,7 +35,6 @@ The shared aliases are available in Bash and zsh:
 | <code>lt</code> | <code>ls -l --tree --git</code> | Tree listing with Git status |
 | <code>grep</code> | <code>grep --color=auto</code> | Colored grep output |
 | <code>cat</code> | <code>bat --paging=never</code> | Syntax-highlighted file output without a pager |
-| <code>lg</code> | <code>lazygit</code> | Start lazygit |
 
 The default editor environment is <code>edit</code>. Git itself is configured
 to use <code>code --wait</code>; see the [Git guide](git.md) for the
@@ -47,13 +46,14 @@ The following commands and shell functions are available after shell setup.
 
 ### Shell functions
 
-The functions <code>gcd</code> and <code>y</code> are defined in
+The functions <code>gcd</code>, <code>y</code>, and <code>lg</code> are defined in
 <code>.config/shell/functions.sh</code> and sourced by Bash and zsh:
 
 | Command | Usage |
 | --- | --- |
 | <code>gcd [QUERY]</code> | Select a ghq repository with fzf and change to it. Press <code>Ctrl-O</code> in the selector to open the repository in VS Code. |
 | <code>y [ARGS...]</code> | Start Yazi and apply its final directory to the current shell; see the [Yazi guide](yazi.md). |
+| <code>lg [ARGS...]</code> | Start lazygit and follow its final repository directory on successful exit; see the [lazygit guide](lazygit.md). |
 
 ### Commands under <code>~/dotfiles/bin</code>
 
