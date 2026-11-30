@@ -83,3 +83,42 @@ to lazygit; if no VS Code session is found, the container shell starts normally.
 
 The host user must be able to run Docker commands. A stopped container is
 removed from the selector; start it before using <code>Ctrl-Shift-D</code>.
+
+## File hyperlinks
+
+Click a recognized source path to open it in VS Code using the host `code`
+CLI (with `--reuse-window --goto`). Examples: `src/main.py`,
+`src/main.py:42:5`, `./main.cpp:10`, and `/absolute/path/main.cpp`.
+Bare filenames are recognized when accompanied by a line number.
+Standard web links retain their normal behavior.
+
+Relative paths use the pane's current working directory at click time.
+This feature resolves paths on the host; it does not map container or SSH
+paths, and paths containing spaces are not supported by the custom rules.
+The VS Code CLI must be available on the host.
+
+## Configuration modules
+
+| File | Responsibility |
+| --- | --- |
+| `wezterm.lua` | Configuration entry point, startup, terminal behavior |
+| `appearance.lua` | Fonts, colors, window appearance, cursor |
+| `keybindings.lua` | Key-to-action mapping |
+| `hyperlinks.lua` | File hyperlink recognition and VS Code launching |
+| `docker.lua` | Container discovery, metadata, selector, and pane actions |
+| `docker_shell.lua` | Docker exec arguments and in-container shell initialization |
+
+Docker integration uses ordinary local WezTerm panes running
+`docker exec -it`, rather than defining a separate WezTerm domain for
+each container. The shell writes an OSC 1337 user variable containing the
+container ID, allowing subsequent keybindings to identify the container.
+New tabs and splits re-inspect that ID and use the detected workspace or
+configured working directory, not necessarily the current shell directory.
+
+The shell initialization also looks for a live VS Code CLI IPC socket
+and browser helper in readable process environments inside the container.
+It restores those variables and adds the remote CLI directory to PATH
+when available, then starts the first available login shell (zsh, bash,
+or sh). This is a best-effort integration with VS Code Server internals,
+not a stable Dev Container API. If the server is not running or its
+environment cannot be read, the normal shell is still started.

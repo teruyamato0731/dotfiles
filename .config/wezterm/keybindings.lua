@@ -7,27 +7,21 @@ return {
   {
     key = "d",
     mods = "CTRL|SHIFT",
-    action = wezterm.action_callback(function(window, pane)
-      docker.select(window, pane)
-    end),
+    action = wezterm.action_callback(docker.select),
   },
 
   -- Ctrl+Shift+T: 新しいタブ
   {
     key = "t",
     mods = "CTRL|SHIFT",
-    action = wezterm.action_callback(function(window, pane)
-      docker.spawn_tab(window, pane)
-    end),
+    action = wezterm.action_callback(docker.spawn_tab),
   },
 
   -- Ctrl+Shift+G: lazygitを新しいタブで起動
   {
     key = "g",
     mods = "CTRL|SHIFT",
-    action = wezterm.action_callback(function(window, pane)
-      docker.lazygit(window, pane)
-    end),
+    action = wezterm.action_callback(docker.lazygit),
   },
 
   -- Ctrl+Shift+W: 現在のペインを閉じる
@@ -41,18 +35,14 @@ return {
   {
     key = "Enter",
     mods = "ALT",
-    action = wezterm.action_callback(function(window, pane)
-      docker.split_horizontal(window, pane)
-    end),
+    action = wezterm.action_callback(docker.split_horizontal),
   },
 
   -- Alt+Shift+Enter: 上下分割
   {
     key = "Enter",
     mods = "ALT|SHIFT",
-    action = wezterm.action_callback(function(window, pane)
-      docker.split_vertical(window, pane)
-    end),
+    action = wezterm.action_callback(docker.split_vertical),
   },
 
   -- Alt+h/j/k/l: ペイン移動
