@@ -1,4 +1,5 @@
 local wezterm = require("wezterm")
+local hyperlinks = require("hyperlinks")
 local mux = wezterm.mux
 
 local config = wezterm.config_builder()
@@ -84,5 +85,6 @@ config.cursor_blink_rate = 0
 -- ---------------------------------------------------------------------------
 
 config.keys = require("keybindings")
+hyperlinks.apply_to_config(config)
 
 return config
