@@ -21,6 +21,7 @@ The installer links <code>~/.bashrc.custom</code> to
 | <code>Ctrl-O</code> | Run <code>gcd</code> to select a ghq repository |
 | <code>Ctrl-]</code> | Run <code>git wsw</code> to select a worktree |
 | <code>Ctrl-X Ctrl-Y</code> | Run <code>y</code> and follow Yazi's final directory |
+| <code>Ctrl-X Ctrl-G</code> | Run <code>lg</code> and follow lazygit's final repository directory |
 
 These widgets are Bash's <code>bind -x</code> bindings, so they can change the
 current shell directory. The same actions are exposed as zsh ZLE widgets.
@@ -34,6 +35,9 @@ shells:
   with eza.
 - <code>y</code> creates a temporary cwd file, launches Yazi, and changes the
   current shell directory when Yazi exits in a different directory.
+- <code>lg</code> launches lazygit and applies its final repository directory
+  on successful exit when a valid directory is reported; see the
+  [lazygit guide](lazygit.md).
 - On WSL, <code>BROWSER</code> points to the Windows browser and
   <code>open</code> delegates to <code>explorer.exe</code>.
 

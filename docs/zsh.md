@@ -25,7 +25,7 @@ allowing interactive concerns to be changed independently.
 | <code>30-zle.zsh</code> | Sets emacs-style editing, history search arrows, word movement, and word deletion |
 | <code>40-environment.zsh</code> | Adds <code>~/.local/bin</code> and activates mise |
 | <code>50-integrations.zsh</code> | Loads fzf, fzf-tab, and the shared shell functions |
-| <code>60-keybindings.zsh</code> | Adds the repository's directory and worktree widgets |
+| <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, and lazygit widgets |
 | <code>80-prompt.zsh</code> | Starts Starship when it is installed |
 | <code>90-plugins.zsh</code> | Loads autosuggestions first and syntax highlighting last |
 
@@ -39,6 +39,7 @@ The plugin repositories and revisions are pinned in
 | <code>Ctrl-O</code> | Run the <code>gcd</code> repository selector |
 | <code>Ctrl-]</code> | Run <code>git wsw</code> |
 | <code>Ctrl-X Ctrl-Y</code> | Launch Yazi and apply its final directory |
+| <code>Ctrl-X Ctrl-G</code> | Launch lazygit and apply its final repository directory on successful exit |
 | <code>Ctrl-W</code> | Delete the previous word |
 | <code>Alt-D</code> | Delete the next word |
 | <code>Ctrl-Left</code> / <code>Ctrl-Right</code> | Move one word backward or forward |
