@@ -33,3 +33,15 @@ _zle_yazi() {
 
 zle -N yazi-widget _zle_yazi
 bindkey '^X^Y' yazi-widget
+
+# Ctrl+X Ctrl+G: lazygitを開き、終了後にcwdを反映
+_zle_lazygit() {
+  zle -I
+  lg </dev/tty
+  local result=$?
+  zle reset-prompt
+  return "$result"
+}
+
+zle -N lazygit-widget _zle_lazygit
+bindkey '^X^G' lazygit-widget

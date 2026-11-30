@@ -34,4 +34,5 @@ if [[ $- == *i* ]]; then
   bind -x '"\C-o": "gcd"'
   bind -x '"\C-]": "git wsw"'
   bind -x '"\C-x\C-y": "y"'
+  bind -x '"\C-x\C-g": "lg"'
 fi

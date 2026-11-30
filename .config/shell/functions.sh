@@ -44,6 +44,34 @@ y() {
   return "${result}"
 }
 
+# Launch lazygit and follow its final repository directory.
+lg() {
+  if ! command -v lazygit >/dev/null 2>&1; then
+    echo "lazygit is not installed." >&2
+    return 127
+  fi
+
+  local tmp
+  local cwd
+  local result=0
+
+  tmp="$(mktemp "${TMPDIR:-/tmp}/lazygit-cwd.XXXXXX")" || return
+
+  LAZYGIT_NEW_DIR_FILE="$tmp" command lazygit "$@" || result=$?
+
+  cwd="$(cat -- "$tmp" 2>/dev/null || true)"
+  command rm -f -- "$tmp"
+
+  if [ "$result" -eq 0 ] &&
+    [ -n "$cwd" ] &&
+    [ "$cwd" != "$PWD" ] &&
+    [ -d "$cwd" ]; then
+    builtin cd -- "$cwd" || return 1
+  fi
+
+  return "$result"
+}
+
 if [ -n "${WSL_DISTRO_NAME:-}" ]; then
   # For WSL, set Windows browser as default.
   export BROWSER='/mnt/c/Windows/System32/rundll32.exe url.dll,FileProtocolHandler'

@@ -54,7 +54,6 @@ la = 'ls -la --git'
 lt = 'ls -l --tree --git'
 grep = 'grep --color=auto'
 cat = 'bat --paging=never'
-lg = 'lazygit'
 
 [tools]
 "aqua:BurntSushi/ripgrep" = "15.2.0"
