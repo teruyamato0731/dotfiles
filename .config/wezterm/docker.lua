@@ -3,7 +3,7 @@ local act = wezterm.action
 
 local M = {}
 
-local container_var = "wezterm_docker_container"
+local docker_shell = require("docker_shell")
 
 local function error_message(err)
   if type(err) ~= "string" then
@@ -56,6 +56,7 @@ local function merge_metadata(metadata)
   return merged
 end
 
+-- Resolve the workspace and remote user from Dev Container labels or mounts.
 local function devcontainer_info(container)
   local labels = (container.Config or {}).Labels or {}
   local local_folder = labels["devcontainer.local_folder"]
@@ -109,6 +110,7 @@ local function describe(container)
   }
 end
 
+-- Inspect running containers in one Docker CLI invocation after listing IDs.
 local function list_containers()
   local success, stdout, stderr = wezterm.run_child_process({
     "docker",
@@ -158,78 +160,6 @@ local function list_containers()
   return result
 end
 
-local function add_env(args, name, value)
-  table.insert(args, "--env")
-  table.insert(args, name .. "=" .. value)
-end
-
-local function vscode_environment()
-  return [[
-vscode_ipc_hook_cli=
-vscode_browser=
-for environ in /proc/[0-9]*/environ; do
-  [ -r "$environ" ] || continue
-  vscode_process_environment="$(tr '\0' '\n' < "$environ" 2>/dev/null)" || continue
-  vscode_ipc_hook_cli="$(printf '%s\n' "$vscode_process_environment" | sed -n 's/^VSCODE_IPC_HOOK_CLI=//p' | sed -n '1p')"
-  vscode_browser="$(printf '%s\n' "$vscode_process_environment" | sed -n 's/^BROWSER=//p' | sed -n '1p')"
-
-  if [ -n "$vscode_ipc_hook_cli" ] &&
-    [ -e "$vscode_ipc_hook_cli" ] &&
-    [ -n "$vscode_browser" ]; then
-    export VSCODE_IPC_HOOK_CLI="$vscode_ipc_hook_cli"
-    export BROWSER="$vscode_browser"
-
-    case "$vscode_browser" in
-      */bin/helpers/browser.sh)
-        vscode_remote_cli="${vscode_browser%/bin/helpers/browser.sh}/bin/remote-cli"
-        if [ -x "$vscode_remote_cli/code" ]; then
-          export PATH="$vscode_remote_cli${PATH:+:$PATH}"
-        fi
-        ;;
-    esac
-
-    break
-  fi
-done
-]]
-end
-
-local function command(container, shell_command)
-  local result = { "docker", "exec", "-it" }
-
-  add_env(result, "TERM", "xterm-256color")
-  add_env(result, "COLORTERM", "truecolor")
-  add_env(result, "TERM_PROGRAM", "WezTerm")
-  add_env(result, "WEZTERM_DOCKER_CONTAINER", container.id)
-
-  if shell_command then
-    add_env(result, "WEZTERM_DOCKER_COMMAND", shell_command)
-  end
-
-  if container.user and container.user ~= "" then
-    table.insert(result, "--user")
-    table.insert(result, container.user)
-  end
-
-  table.insert(result, "--workdir")
-  table.insert(result, container.cwd)
-  table.insert(result, container.id)
-
-  table.insert(result, "sh")
-  table.insert(result, "-lc")
-  table.insert(
-    result,
-    "encoded=$(printf '%s' \"$WEZTERM_DOCKER_CONTAINER\" | base64 | tr -d '\\n'); "
-      .. "[ -z \"$encoded\" ] || printf '\\033]1337;SetUserVar="
-      .. container_var
-      .. "=%s\\007' \"$encoded\"; "
-      .. vscode_environment()
-      .. 'for shell in zsh bash sh; do if command -v "$shell" >/dev/null 2>&1; then if [ -n "$WEZTERM_DOCKER_COMMAND" ]; then exec "$shell" -lc "$WEZTERM_DOCKER_COMMAND"; fi; exec "$shell" -l; fi; done; exit 127'
-  )
-
-  return result
-end
-
 local function notify(window, message)
   window:toast_notification("Docker", message, 4000)
 end
@@ -237,7 +167,7 @@ end
 local function spawn_tab(window, pane, container, shell_command)
   window:perform_action(
     act.SpawnCommandInNewTab({
-      args = command(container, shell_command),
+      args = docker_shell.command(container, shell_command),
       domain = { DomainName = "local" },
     }),
     pane
@@ -247,15 +177,16 @@ end
 local function split(window, pane, container, split_action)
   window:perform_action(
     split_action({
-      args = command(container),
+      args = docker_shell.command(container),
       domain = { DomainName = "local" },
     }),
     pane
   )
 end
 
+-- A pane without the OSC user variable is not managed by this module.
 local function container_for(pane)
-  local id = pane:get_user_vars()[container_var]
+  local id = pane:get_user_vars()[docker_shell.container_var]
   if type(id) ~= "string" or id == "" then
     return nil
   end
@@ -316,64 +247,39 @@ function M.select(window, pane)
   )
 end
 
-function M.spawn_tab(window, pane)
+-- Reuse the container when present; report stale container IDs instead of
+-- silently falling back to a local shell.
+local function with_container(window, pane, container_action, local_action)
   local container, err = container_for(pane)
   if container then
-    spawn_tab(window, pane, container)
-    return
-  end
-
-  if err then
+    container_action(window, pane, container)
+  elseif err then
     notify(window, "コンテナを取得できません: " .. error_message(err))
-    return
+  else
+    window:perform_action(local_action, pane)
   end
+end
 
-  window:perform_action(act.SpawnTab("CurrentPaneDomain"), pane)
+function M.spawn_tab(window, pane)
+  with_container(window, pane, spawn_tab, act.SpawnTab("CurrentPaneDomain"))
 end
 
 function M.lazygit(window, pane)
-  local container, err = container_for(pane)
-  if container then
-    spawn_tab(window, pane, container, "exec lazygit")
-    return
-  end
-
-  if err then
-    notify(window, "コンテナを取得できません: " .. error_message(err))
-    return
-  end
-
-  window:perform_action(act.SpawnCommandInNewTab({ args = { "lazygit" } }), pane)
+  with_container(window, pane, function(w, p, container)
+    spawn_tab(w, p, container, "exec lazygit")
+  end, act.SpawnCommandInNewTab({ args = { "lazygit" } }))
 end
 
 function M.split_horizontal(window, pane)
-  local container, err = container_for(pane)
-  if container then
-    split(window, pane, container, act.SplitHorizontal)
-    return
-  end
-
-  if err then
-    notify(window, "コンテナを取得できません: " .. error_message(err))
-    return
-  end
-
-  window:perform_action(act.SplitHorizontal({ domain = "CurrentPaneDomain" }), pane)
+  with_container(window, pane, function(w, p, container)
+    split(w, p, container, act.SplitHorizontal)
+  end, act.SplitHorizontal({ domain = "CurrentPaneDomain" }))
 end
 
 function M.split_vertical(window, pane)
-  local container, err = container_for(pane)
-  if container then
-    split(window, pane, container, act.SplitVertical)
-    return
-  end
-
-  if err then
-    notify(window, "コンテナを取得できません: " .. error_message(err))
-    return
-  end
-
-  window:perform_action(act.SplitVertical({ domain = "CurrentPaneDomain" }), pane)
+  with_container(window, pane, function(w, p, container)
+    split(w, p, container, act.SplitVertical)
+  end, act.SplitVertical({ domain = "CurrentPaneDomain" }))
 end
 
 return M
