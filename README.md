@@ -129,7 +129,6 @@ See the [documentation index](docs/README.md) for the complete guide list.
 
 ```bash
 gh auth login -p ssh --web
-gh auth setup-git
 gh extension install nektos/gh-act
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"

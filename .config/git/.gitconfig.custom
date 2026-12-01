@@ -4,6 +4,12 @@
 	defaultBranch = main
 [push]
 	autoSetupRemote = true
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
 [alias]
 	aliases = "!git config --get-regexp '^alias\\.' \
 		| awk '{ sub(/^alias./, \"\"); name=$1; $1=\"\"; \

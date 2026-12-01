@@ -23,6 +23,18 @@ git config --global --get-all include.path
   <code>n</code>/<code>N</code> navigation between diff sections.
 - Merge conflicts use the <code>zdiff3</code> conflict style.
 
+## GitHub authentication
+
+Git uses GitHub CLI as the credential helper for `github.com`
+and `gist.github.com`.
+
+The helper resolves `gh` through `PATH` rather than using an
+absolute executable path, so it remains valid across mise-managed
+version upgrades.
+
+Run `gh auth login` to authenticate. Running `gh auth setup-git`
+is unnecessary because the credential helper is already configured.
+
 ## Aliases
 
 | Command | Action |
