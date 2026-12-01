@@ -81,15 +81,16 @@ function M.apply_to_config(config)
   local rules = wezterm.default_hyperlink_rules()
 
   -- Relative and absolute paths with optional line/column numbers.
+  -- Reject partial matches inside longer paths (e.g. ~/ghq/github.com/repo).
   table.insert(rules, {
-    regex = [[(?:^|[\s"'(<\[{=])((?:~/|/|[\w.-]+/)(?:[\w.-]+/)*[\w.-]+\.[\w+-]+(?::\d+(?::\d+)?)?)]],
+    regex = [[(?:^|[\s"'(<\[{=])((?:~/|/|[\w.-]+/)(?:[\w.-]+/)*[\w.-]+\.[\w+-]+(?::\d+(?::\d+)?)?)(?![\w./+-]|:\d)]],
     format = URI_PREFIX .. "$1",
     highlight = 1,
   })
 
   -- Bare filenames with line/column numbers.
   table.insert(rules, {
-    regex = [[(?:^|[\s"'(<\[{=])([\w.-]+\.[\w+-]+:\d+(?::\d+)?)]],
+    regex = [[(?:^|[\s"'(<\[{=])([\w.-]+\.[\w+-]+:\d+(?::\d+)?)(?![\w./+-]|:\d)]],
     format = URI_PREFIX .. "$1",
     highlight = 1,
   })

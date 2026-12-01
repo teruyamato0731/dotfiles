@@ -90,6 +90,8 @@ Click a recognized source path to open it in VS Code using the host `code`
 CLI (with `--reuse-window --goto`). Examples: `src/main.py`,
 `src/main.py:42:5`, `./main.cpp:10`, and `/absolute/path/main.cpp`.
 Bare filenames are recognized when accompanied by a line number.
+Paths are matched to their end; a dotted parent directory (such as
+`github.com`) is not linked as a partial file path.
 Standard web links retain their normal behavior.
 
 Relative paths use the pane's current working directory at click time.
