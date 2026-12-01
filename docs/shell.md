@@ -44,6 +44,37 @@ shells:
 Use <code>exec bash</code> or <code>exec zsh</code> after changing a shell
 configuration file to start a fresh interactive shell.
 
+## Wayland clipboard
+
+The `host` profile installs `wl-clipboard` via APT. Bash and zsh
+provide the following helpers when `wl-copy` is installed:
+
+| Command | Use |
+| --- | --- |
+| `clip` | Alias for `wl-copy`; copy text or stdin to the clipboard |
+| `cliptee` | Display stdin on the terminal and copy it to the clipboard |
+
+```bash
+git diff | clip
+mise run check 2>&1 | cliptee
+clip < README.md
+realpath results.tar.gz | clip --trim-newline
+clip --type image/png < result.png
+```
+
+The path example copies a path, not the archive itself. Paste the path
+into a file chooser to attach the archive.
+
+Both helpers accept `wl-copy` options and require access to a Wayland
+session. Use `cliptee` from an interactive terminal with a controlling TTY.
+Use the upstream `wl-paste` command if clipboard reading is needed.
+The `dev` profile does not install `wl-clipboard`; there is no SSH or
+container clipboard fallback.
+
+Existing hosts can install the package with
+`sudo apt-get install wl-clipboard` and restart the shell after updating
+the dotfiles.
+
 ## fzf integration
 
 fzf uses fd for candidate generation and bat/eza for previews:

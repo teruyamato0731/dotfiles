@@ -29,7 +29,7 @@ Usage: $0 [profile]
 
 Profiles:
   dev   CLI-focused development environment (default)
-  host  dev plus fonts and tio for a physical Ubuntu host
+  host  dev plus fonts, tio, and Wayland clipboard tools for a physical Ubuntu host
 EOF
 }
 
@@ -54,10 +54,16 @@ APT_PACKAGES=(
 )
 
 install_apt_packages() {
+  local profile="$1"
+  local -a packages=("${APT_PACKAGES[@]}")
+  if [[ "$profile" == host ]]; then
+    packages+=(wl-clipboard)
+  fi
+
   info "Installing apt packages..."
   sudo apt-get -q update
   sudo DEBIAN_FRONTEND=noninteractive \
-    apt-get -q install -y "${APT_PACKAGES[@]}"
+    apt-get -q install -y "${packages[@]}"
 }
 
 setup() {
@@ -154,7 +160,7 @@ main() {
       ;;
   esac
 
-  install_apt_packages
+  install_apt_packages "${profile}"
   setup
   install_mise
   install_symlinks

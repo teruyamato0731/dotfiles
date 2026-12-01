@@ -5,7 +5,7 @@ versioned command-line tools. The shared tool list is defined in
 <code>.config/mise/config.toml</code>, so both the <code>dev</code> and
 <code>host</code> profiles receive the same development tools. The
 <code>host</code> profile adds physical-host components such as fonts, tio,
-and WezTerm.
+WezTerm, and wl-clipboard.
 
 ## Tool groups
 
@@ -14,6 +14,7 @@ The main groups installed by this repository are:
 | Group | Tools |
 | --- | --- |
 | Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, jq, build-essential, cmake, libgtest-dev, and ccache |
+| Host-only Ubuntu package | wl-clipboard |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
 | Development tools | mise, uv, edit, and Starship |
