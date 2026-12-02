@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# [MISE] description="Synchronize Neovim plugins with the committed lockfile"
+set -euo pipefail
+
+# Do not load init.lua or execute plugin code while switching revisions.
+exec nvim --headless -u NONE -i NONE -l "${HOME}/dotfiles/.config/nvim/scripts/sync.lua"

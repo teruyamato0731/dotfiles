@@ -29,6 +29,7 @@ fi
 "~/.zshenv" = "~/dotfiles/.config/zsh/.zshenv"
 "~/.config/git" = {}
 "~/.config/lazygit" = {}
+"~/.config/nvim" = {}
 "~/.config/yazi" = {}
 "~/.config/wezterm" = {}
 "~/.config/zsh" = {}
@@ -67,6 +68,7 @@ cat = 'bat --paging=never'
 "aqua:junegunn/fzf" = "0.75.0"
 "aqua:microsoft/edit" = "2.0.0"
 "aqua:nektos/act" = "0.2.98"
+"aqua:neovim/neovim" = "0.12.6"
 "aqua:openai/codex" = "0.172.0"
 "aqua:sharkdp/bat" = "0.26.1"
 "aqua:sharkdp/fd" = "10.5.2"

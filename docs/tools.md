@@ -16,7 +16,7 @@ The main groups installed by this repository are:
 | Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, jq, build-essential, cmake, libgtest-dev, and ccache |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, and Starship |
+| Development tools | mise, uv, edit, Neovim, and Starship |
 | Terminal file management | Yazi |
 
 Versions are pinned in the mise configuration. Use <code>mise ls</code> to
@@ -38,7 +38,8 @@ The shared aliases are available in Bash and zsh:
 
 The default editor environment is <code>edit</code>. Git itself is configured
 to use <code>code --wait</code>; see the [Git guide](git.md) for the
-distinction.
+distinction. Use <code>nvim</code> explicitly for the Neovim environment;
+see the [Neovim guide](nvim.md).
 
 ## Repository and search workflows
 
