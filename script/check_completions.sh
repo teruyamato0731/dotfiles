@@ -12,3 +12,6 @@ for tool in mise gh ghq lazygit bat rg fd btm uv uvx yazi ya; do
     fi
   done
 done
+
+# Exercise the mise preview renderer without invoking real mise lookups.
+zsh -f "$(dirname "$0")/check_mise_preview.zsh"
