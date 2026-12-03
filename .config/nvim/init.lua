@@ -1,0 +1,8 @@
+require("config.options")
+require("config.keymaps")
+
+-- vim.pack can install missing plugins on its very first call. Only enter
+-- the package manager during normal startup when the locked set is present.
+if require("config.packages").load() then
+  require("plugins.which-key")
+end

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+config="${HOME}/.config/nvim"
+mise="$(command -v mise || true)"
+mise="${mise:-${HOME}/.local/bin/mise}"
+nvim="$("${mise}" -C "${HOME}" which nvim)"
+test -x "${nvim}"
+"${nvim}" --version | sed -n '1p'
+test -L "${config}"
+test "$(realpath -e "${config}")" = "$(realpath -e "${repo}/.config/nvim")"
+"${mise}" -C "${HOME}" exec -- bash -c '[[ "$EDITOR" == edit && "$VISUAL" == edit ]]'
+
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "${tmp}"' EXIT
+cp -- "${config}/nvim-pack-lock.json" "${tmp}/lock.json"
+
+check() {
+  if ! "$@" > "${tmp}/nvim.log" 2>&1; then
+    cat "${tmp}/nvim.log" >&2
+    return 1
+  fi
+  cat "${tmp}/nvim.log"
+  if grep -Eq 'Error detected|Error executing lua|E[0-9]{3}:' "${tmp}/nvim.log"; then
+    return 1
+  fi
+}
+
+# Disable Git transports. A synchronized install and normal startup must
+# work without fetching. This is not a network namespace isolation test.
+check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" run nvim:sync
+check env GIT_ALLOW_PROTOCOL= "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim.lua"
+
+# Starting before synchronization must work without installing plugins or
+# writing the shared lockfile. Isolate all generated Neovim data.
+check env GIT_ALLOW_PROTOCOL= XDG_DATA_HOME="${tmp}/data" \
+  XDG_CACHE_HOME="${tmp}/cache" XDG_STATE_HOME="${tmp}/state" \
+  "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim.lua" missing
+
+cmp "${tmp}/lock.json" "${config}/nvim-pack-lock.json"

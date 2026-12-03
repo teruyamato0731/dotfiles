@@ -9,6 +9,7 @@ workflows configured by this repository.
 - [Bash, zsh, and fzf](shell.md)
 - [Git configuration and helpers](git.md)
 - [WezTerm and Docker integration](wezterm.md)
+- [Neovim](nvim.md)
 - [Yazi](yazi.md)
 - [lazygit](lazygit.md)
 - [zsh configuration details](zsh.md)

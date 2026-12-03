@@ -5,6 +5,7 @@
 description = "Bootstrap the physical Ubuntu host environment"
 depends = [
   "bootstrap:completions",
+  "nvim:sync",
   "bootstrap:fonts",
   "bootstrap:tio",
   "bootstrap:wezterm",
