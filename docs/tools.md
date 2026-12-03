@@ -13,13 +13,31 @@ The main groups installed by this repository are:
 
 | Group | Tools |
 | --- | --- |
-| Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, jq, build-essential, cmake, libgtest-dev, and ccache |
+| Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, and jq |
+| C/C++ development (APT via mise bootstrap) | build-essential, cmake, libgtest-dev, ccache, clangd-22, and clang-format-22 |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
 | Development tools | mise, uv, edit, Neovim, and Starship |
 | Terminal file management | Yazi |
 
-Versions are pinned in the mise configuration. Use <code>mise ls</code> to
+C/C++ development packages are declared in `[bootstrap.packages]` in the
+shared mise configuration and installed through APT during bootstrap. Both
+profiles retain the existing compiler, CMake, GoogleTest, and ccache packages.
+clangd and clang-format select LLVM major version 22; patch releases follow
+Ubuntu's repositories. Existing project-specific compiler, build, and library
+requirements still belong in each project. The `latest` declarations install
+missing packages; ordinary bootstrap does not upgrade every installed package.
+
+To apply the C/C++ package declarations to an existing installation:
+
+```bash
+mise -C "$HOME" bootstrap packages apply --manager apt --yes
+mise -C "$HOME" bootstrap packages status --missing
+clangd-22 --version
+clang-format-22 --version
+```
+
+Versions of mise-managed tools are pinned in the mise configuration. Use <code>mise ls</code> to
 inspect the active versions and <code>mise which COMMAND</code> to locate the
 binary selected by mise.
 
