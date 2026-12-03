@@ -12,8 +12,6 @@ end
 
 write("compile_flags.txt", { "-std=c++23" })
 write("pyproject.toml", {
-  "[tool.basedpyright]",
-  'typeCheckingMode = "standard"',
   "[tool.ruff]",
   "line-length = 88",
 })
@@ -55,23 +53,46 @@ end
 
 local cppbuf = open(cpp, { "clangd" })
 check_format(cppbuf, cpp)
-local pybuf = open(python, { "basedpyright", "ruff" })
+local pybuf = open(python, { "ty", "ruff" })
+local ty = vim.lsp.get_clients({ bufnr = pybuf, name = "ty" })[1]
 local ruff = vim.lsp.get_clients({ bufnr = pybuf, name = "ruff" })[1]
+assert(ty:supports_method("textDocument/completion", pybuf), "ty completion unavailable")
+assert(ty:supports_method("textDocument/hover", pybuf), "ty hover unavailable")
 assert(not ruff.server_capabilities.hoverProvider, "Ruff hover should be disabled")
 check_format(pybuf, python)
 
--- Exercise an actual diagnostic publication, not just a configured server.
-vim.api.nvim_buf_set_lines(pybuf, 0, -1, false, { "print(undefined_name)" })
+-- Verify each server's diagnostics independently: an incompatible
+-- assignment for ty and an unused import for Ruff (F401 by default).
+vim.api.nvim_buf_set_lines(pybuf, 0, -1, false, {
+  "import os",
+  'value: int = "text"',
+})
 vim.cmd.write()
-assert(vim.wait(15000, function()
-  for _, diagnostic in ipairs(vim.diagnostic.get(pybuf)) do
-    if diagnostic.message:find("undefined_name", 1, true) then
-      return true
+
+local function has_diagnostic(client, predicate)
+  local provider = client.server_capabilities.diagnosticProvider
+  local identifier = type(provider) == "table" and provider.identifier or nil
+  for _, namespace in ipairs({
+    vim.lsp.diagnostic.get_namespace(client.id, false),
+    vim.lsp.diagnostic.get_namespace(client.id, true, identifier),
+  }) do
+    for _, diagnostic in ipairs(vim.diagnostic.get(pybuf, { namespace = namespace })) do
+      if predicate(diagnostic) then
+        return true
+      end
     end
   end
   return false
-end, 50), "No diagnostics received")
+end
+
+assert(vim.wait(20000, function()
+  return has_diagnostic(ty, function(diagnostic)
+    return diagnostic.lnum == 1
+  end) and has_diagnostic(ruff, function(diagnostic)
+    return diagnostic.code == "F401"
+  end)
+end, 50), "Missing ty type diagnostic or Ruff F401 diagnostic")
 
 vim.wait(100, function() return false end, 10)
 assert(vim.v.errmsg == "", vim.v.errmsg)
-print("Neovim LSP checks passed (clangd, basedpyright, Ruff)")
+print("Neovim LSP checks passed (clangd, ty, Ruff)")

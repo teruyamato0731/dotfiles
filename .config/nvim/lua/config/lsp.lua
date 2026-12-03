@@ -30,7 +30,7 @@ local function on_attach(event)
     return
   end
 
-  -- basedpyright owns Python hover, completion and language navigation.
+  -- ty owns Python hover, completion and language navigation.
   -- Ruff still provides diagnostics, code actions and formatting.
   if client.name == "ruff" then
     client.server_capabilities.hoverProvider = false
@@ -87,19 +87,11 @@ function M.setup()
     callback = on_attach,
   })
 
-  vim.lsp.config("basedpyright", {
-    settings = {
-      basedpyright = {
-        disableOrganizeImports = true,
-      },
-    },
-  })
-
   -- Upstream configurations define root markers, filetypes and commands.
   -- No global compiler flags, Python interpreter, or project lint rules.
   local servers = {
     clangd = "clangd",
-    basedpyright = "basedpyright-langserver",
+    ty = "ty",
     ruff = "ruff",
   }
   for name, executable in pairs(servers) do

@@ -189,14 +189,15 @@ The shared mise tool configuration installs:
 | Tool | Version | Purpose |
 | --- | --- | --- |
 | clangd | 23.1.0 | C/C++ language server and clang-format-based formatting |
-| basedpyright | 1.40.2 | Python type analysis, navigation, hover and completion |
+| ty | 1.0.0 | Python type analysis, navigation, hover and completion |
 | Ruff | 0.17.6 | Python lint, code actions, import organization and formatting |
 
-clangd uses the official Linux release archive (x86-64); basedpyright is
-installed in an isolated PyPI tool environment via mise and uv, not in the
-project's Python environment. Ruff uses aqua. No global Node.js or Python
-version is imposed. The tool's own Python dependencies are resolved by mise/uv;
-the top-level package version is pinned, not a full dependency graph.
+clangd uses the official Linux release archive (x86-64); ty and Ruff use
+aqua and standalone Rust binaries. No additional Python environment or
+Node.js installation is required for the servers. The ty 1.0.0 pin
+temporarily uses a tool-specific one-day release-age policy; the global
+seven-day policy remains unchanged. Remove the exception after the
+release passes the seven-day cutoff (2026-12-09 JST).
 nvim-lspconfig v2.13.0 supplies configuration data only. Neovim uses
 `vim.lsp.config` and `vim.lsp.enable`; no Mason or third-party completion
 engine. Only available servers are enabled, and they start for matching
@@ -242,19 +243,21 @@ uv sync --locked
 uv run --locked nvim .
 ```
 
-basedpyright automatically discovers a project-root .venv when no
-interpreter/venv setting is given. Existing pyproject.toml or
-pyrightconfig.json rules remain authoritative. For another interpreter,
-activate the environment or use `:LspPyrightSetPythonPath /path/to/python`.
-Ruff respects project Ruff configuration; the project-local executable
-can take precedence through the active environment's PATH. Open Neovim
-from the intended mise/uv environment to use project-pinned tool versions.
+ty discovers the active Python environment or a project-root .venv by
+default. For a nonstandard interpreter, configure `environment.python`
+in ty.toml or `[tool.ty.environment]` in pyproject.toml. Type-checking
+rules belong in ty.toml or the project's `[tool.ty]` configuration;
+Pyright-specific settings are not automatically translated.
+Ruff respects project Ruff configuration. Project-local ty and Ruff
+executables can take precedence through the active environment's PATH.
+Open Neovim from the intended mise/uv environment to use project-pinned
+tool versions.
 The global tools are fallback development utilities, not substitutes for
 project CI or locked dependency checks.
 
-Python hover and completion come from basedpyright; Ruff owns formatting
+Python hover and completion come from ty; Ruff owns formatting
 and import organization. Both may report diagnostics (some overlap is
-possible). No global type-checking mode or Ruff rule overrides are set.
+possible). No global ty or Ruff rule overrides are set.
 
 ### Completion and editing
 
