@@ -284,7 +284,7 @@ the file on disk until you save. There is no format-on-save, automatic
 import sorting or automatic code action. The existing project's formatting
 and lint commands remain useful independently.
 
-Use `:checkhealth vim.lsp` or `:LspInfo` to inspect active clients and
+Use `:checkhealth vim.lsp` to inspect active clients and
 `:lsp restart` to restart clients after changing configuration.
 Run `:set filetype?` and check the server executable with
 `:echo executable("clangd-22")` (or the relevant server) if attachment fails.
