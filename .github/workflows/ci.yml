@@ -75,16 +75,7 @@ jobs:
       - name: Run in Dev Container
         uses: devcontainers/ci@v0.3
         with:
-          runCmd: |
-            ln -s "$PWD" "$HOME/dotfiles"
-            ./install.sh
-            echo "::group::Re-run installer to verify idempotency"
-            ./install.sh
-            echo "::endgroup::"
-            test -x "$HOME/.local/bin/mise"
-            bash script/check_completions.sh
-            bash script/check_nvim.sh
-            git diff --exit-code -- .config/nvim/nvim-pack-lock.json
+          runCmd: bash script/test_installation.sh dev
 
   host:
     runs-on: ubuntu-26.04
@@ -93,27 +84,5 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Link checkout
-        run: ln -s "${GITHUB_WORKSPACE}" "${HOME}/dotfiles"
-
-      - name: Run on Host
-        run: |
-          ./install.sh host
-
-      - name: Verify installation
-        run: |
-          set -euo pipefail
-
-          mise="${HOME}/.local/bin/mise"
-          test -x "${mise}"
-          "${mise}" --version
-
-          gh_bin="$("${mise}" -C "${HOME}" which gh)"
-          test -x "${gh_bin}"
-          "${gh_bin}" --version
-
-          bash script/check_completions.sh
-          bash script/check_nvim.sh
-          git diff --exit-code -- .config/nvim/nvim-pack-lock.json
-          test -f "${HOME}/.local/share/fonts/MoralerspaceNeon-Regular.ttf"
-          test -f "${HOME}/.local/share/fonts/MoralerspaceNeonHW-Regular.ttf"
+      - name: Test host installation
+        run: bash script/test_installation.sh host
