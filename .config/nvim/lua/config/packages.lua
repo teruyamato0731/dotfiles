@@ -26,6 +26,11 @@ M.specs = {
     src = "https://github.com/nvim-lualine/lualine.nvim",
     version = "221ce6b2d999187044529f49da6554a92f740a96",
   },
+  {
+    name = "nvim-lspconfig",
+    src = "https://github.com/neovim/nvim-lspconfig",
+    version = "v2.13.0",
+  },
 }
 
 local function lock_path()

@@ -15,6 +15,11 @@
       "src": "https://github.com/nvim-lualine/lualine.nvim",
       "version": "'221ce6b2d999187044529f49da6554a92f740a96'"
     },
+    "nvim-lspconfig": {
+      "rev": "4648fd8ba5c678d7e2db75ae44ffac269bb589d8",
+      "src": "https://github.com/neovim/nvim-lspconfig",
+      "version": "'v2.13.0'"
+    },
     "oil.nvim": {
       "rev": "17c0a8faaf48298a0c0cfb0d757c0eaee4ff7a32",
       "src": "https://github.com/stevearc/oil.nvim",

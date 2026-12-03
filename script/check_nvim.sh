@@ -35,6 +35,11 @@ check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" run nvim:sync
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim.lua" locked "${tmp}/git-fixture"
 
+# Real language servers: use a separate Nvim process and disposable project.
+# The shell retains the fixture until all checks have exited.
+check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim_lsp.lua" "${tmp}/lsp-fixture"
+
 # Starting before synchronization must work without installing plugins or
 # writing the shared lockfile. Isolate all generated Neovim data.
 check env GIT_ALLOW_PROTOCOL= XDG_DATA_HOME="${tmp}/data" \
