@@ -72,6 +72,16 @@ lg() {
   return "$result"
 }
 
+# Wayland clipboard helpers.
+if command -v wl-copy >/dev/null 2>&1; then
+  alias clip='wl-copy'
+
+  cliptee() (
+    set -o pipefail
+    tee /dev/tty | wl-copy "$@"
+  )
+fi
+
 if [ -n "${WSL_DISTRO_NAME:-}" ]; then
   # For WSL, set Windows browser as default.
   export BROWSER='/mnt/c/Windows/System32/rundll32.exe url.dll,FileProtocolHandler'

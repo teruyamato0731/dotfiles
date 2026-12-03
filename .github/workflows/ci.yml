@@ -111,5 +111,9 @@ jobs:
           "${gh_bin}" --version
 
           bash script/check_completions.sh
+          bash -n .config/shell/functions.sh
+          zsh -n .config/shell/functions.sh
+          command -v wl-copy
+          command -v wl-paste
           test -f "${HOME}/.local/share/fonts/MoralerspaceNeon-Regular.ttf"
           test -f "${HOME}/.local/share/fonts/MoralerspaceNeonHW-Regular.ttf"
