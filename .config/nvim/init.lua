@@ -9,4 +9,5 @@ if require("config.packages").load() then
   require("plugins.oil")
   require("plugins.gitsigns")
   require("plugins.lualine")
+  require("config.lsp").setup()
 end

@@ -5,8 +5,8 @@ installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
 `vim.pack` package manager rather than a distribution. It provides editing
 fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
-a lualine statusline. Language servers are
-introduced separately.
+a lualine statusline, and native LSP/completion for C, C++, and Python.
+Other languages will be introduced separately.
 
 ## Installation
 
@@ -20,7 +20,8 @@ Use the normal installer in a fresh or existing dotfiles environment:
 
 The installer links <code>~/.config/nvim</code> to the repository and runs
 `nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise. Plugins are pinned by exact commits in
-`nvim-pack-lock.json` (release tags for WhichKey, Oil, and Gitsigns; commit
+`nvim-pack-lock.json` (release tags for WhichKey, Oil, Gitsigns, and
+nvim-lspconfig; commit
 pins for fzf-lua and lualine). The existing mise-managed fzf, fd, rg and
 bat tools are reused. No separate plugin manager or Nerd Font is required.
 
@@ -95,6 +96,15 @@ mappings. WhichKey also provides help for built-in operators and motions.
 | Space, g, d | Diff against index |
 | Space, g, s | Stage or unstage hunk |
 | `]c` / `[c` | Next / previous change (tracked files) |
+| `gd` / `gD` | Definition / declaration when supported |
+| `K` | Hover documentation |
+| `grr` / `gri` / `grn` | References / implementation / rename (native LSP) |
+| Space, c, a | Code action |
+| Space, c, r | Rename symbol |
+| Space, c, f | Format current buffer (manual) |
+| Space, c, d | Line diagnostics |
+| Space, c, q | Diagnostics to quickfix |
+| `]d` / `[d` | Next / previous diagnostic |
 
 If Ctrl-S is intercepted by terminal flow control, use `:w` or Space, w.
 Ctrl-P and Insert-mode Ctrl-S retain their native meaning. WhichKey uses
@@ -172,6 +182,113 @@ require a Nerd Font. No automatic blame or LSP is enabled.
 The existing shell tools remain useful: run `gcd` and then `nvim .`, or
 use `rgf`, `yazi`, and `lazygit` in separate WezTerm panes.
 
+## C/C++ and Python development
+
+The shared APT and mise configurations install:
+
+| Tool | Version | Purpose |
+| --- | --- | --- |
+| clangd | 22.x (APT) | C/C++ language server and clang-format-based formatting |
+| ty | 1.0.0 | Python type analysis, navigation, hover and completion |
+| Ruff | 0.17.6 | Python lint, code actions, import organization and formatting |
+
+clangd uses the Ubuntu 26.04 `clangd-22` APT package declared in
+mise `[bootstrap.packages]`. The LSP config
+explicitly launches `clangd-22`; the major version is selected while
+patch updates follow Ubuntu's package repositories. No extra APT source,
+unversioned symlink or update-alternatives setup is required.
+ty and Ruff use aqua and standalone Rust binaries. No additional Python
+environment or Node.js installation is required for the servers.
+nvim-lspconfig v2.13.0 supplies configuration data only. Neovim uses
+`vim.lsp.config` and `vim.lsp.enable`; no Mason or third-party completion
+engine. Only available servers are enabled, and they start for matching
+buffers rather than at every editor startup.
+
+After updating existing dotfiles, install the new tools and sync plugins:
+
+```bash
+mise -C "$HOME" bootstrap packages apply --manager apt --yes
+mise -C "$HOME" install
+mise -C "$HOME" run nvim:sync
+```
+
+The full installer still performs these operations for fresh environments.
+
+### C and C++
+
+Configure the actual project build to generate a compilation database.
+For a CMake project, for example:
+
+```bash
+cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+clangd searches for compile_commands.json in ancestor directories and
+conventional build directories. If needed, expose the actual build database
+via a project-local .clangd setting (CompilationDatabase: build) or a
+symlink, taking care not to overwrite an existing database. Respect
+the project's build flags, compiler and include directories; this setup
+does not globally specify a C++ standard or query-driver allowlist.
+Projects using a different build system or cross compiler should supply
+their own compilation database and any required clangd configuration.
+
+Use `:LspClangdSwitchSourceHeader` to switch a source/header pair.
+Formatting uses clangd's built-in formatting and the project's .clang-format.
+The repository's example C++ style is not forced onto unrelated projects.
+
+### Python
+
+Use the project's own interpreter and dependencies. For uv projects:
+
+```bash
+uv sync --locked
+uv run --locked nvim .
+```
+
+ty discovers the active Python environment or a project-root .venv by
+default. For a nonstandard interpreter, configure `environment.python`
+in ty.toml or `[tool.ty.environment]` in pyproject.toml. Type-checking
+rules belong in ty.toml or the project's `[tool.ty]` configuration;
+Pyright-specific settings are not automatically translated.
+Ruff respects project Ruff configuration. Project-local ty and Ruff
+executables can take precedence through the active environment's PATH.
+Open Neovim from the intended mise/uv environment to use project-pinned
+tool versions.
+The global tools are fallback development utilities, not substitutes for
+project CI or locked dependency checks.
+
+Python hover and completion come from ty; Ruff owns formatting
+and import organization. Both may report diagnostics (some overlap is
+possible). No global ty or Ruff rule overrides are set.
+
+### Completion and editing
+
+In Insert mode, completion triggers on server-provided trigger characters
+(e.g. a member access dot). Request suggestions explicitly with Ctrl-Space
+or native Ctrl-X Ctrl-O. Navigate with Ctrl-N / Ctrl-P, accept with Ctrl-Y,
+and dismiss with Ctrl-E. Ctrl-S retains native signature help in Insert
+and Select mode. Tab and Enter keep their usual behavior; the menu does
+not automatically select an item.
+
+Use native LSP commands for references (`grr`), implementation (`gri`),
+rename (`grn`), and code actions (`gra`). Ctrl-O returns to a previous
+jump location. The Code group in WhichKey exposes additional aliases.
+
+Diagnostics use text signs, underline and virtual text. Use `]d` / `[d`
+to navigate or Space, c, d to inspect the current line. The statusline
+shows diagnostic counts.
+
+Format explicitly with Space, c, f. Only the designated formatter is used
+(clangd for C/C++, Ruff for Python). Formatting changes the buffer, not
+the file on disk until you save. There is no format-on-save, automatic
+import sorting or automatic code action. The existing project's formatting
+and lint commands remain useful independently.
+
+Use `:checkhealth vim.lsp` or `:LspInfo` to inspect active clients and
+`:lsp restart` to restart clients after changing configuration.
+Run `:set filetype?` and check the server executable with
+`:echo executable("clangd-22")` (or the relevant server) if attachment fails.
+
 ## Configuration and clipboard
 
 The default colorscheme and native filetype/EditorConfig indentation
@@ -234,7 +351,9 @@ bash ~/dotfiles/script/check_nvim.sh
 The check verifies managed config, keymaps, plugin revisions, lock
 stability, the default editor, startup without plugins or Git transport,
 plugin setup and keymaps, and a disposable Git repository for Gitsigns
-attachment, root discovery, and Oil buffer checks. The interactive fzf
+attachment, root discovery, and Oil buffer checks. A separate LSP test checks real server attachment,
+completion mappings, manual formatting, no format on save, and diagnostic
+publication. The interactive fzf
 picker and file mutations are not exercised by the headless test. CI
 runs it in both profiles. If a startup error appears,
 `nvim --clean` starts without the managed configuration. Use
