@@ -12,6 +12,8 @@ test -L "${config}"
 test "$(realpath -e "${config}")" = "$(realpath -e "${repo}/.config/nvim")"
 "${mise}" -C "${HOME}" exec -- bash -c '[[ "$EDITOR" == edit && "$VISUAL" == edit ]]'
 
+# Keep the Git fixture alive for the entire Neovim process, including
+# scheduled Gitsigns callbacks. The EXIT trap owns all fixture cleanup.
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "${tmp}"' EXIT
 cp -- "${config}/nvim-pack-lock.json" "${tmp}/lock.json"
@@ -31,7 +33,7 @@ check() {
 # work without fetching. This is not a network namespace isolation test.
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" run nvim:sync
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
-  -l "${repo}/script/check_nvim.lua"
+  -l "${repo}/script/check_nvim.lua" locked "${tmp}/git-fixture"
 
 # Starting before synchronization must work without installing plugins or
 # writing the shared lockfile. Isolate all generated Neovim data.

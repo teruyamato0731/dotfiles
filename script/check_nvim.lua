@@ -54,7 +54,9 @@ else
   end
   -- Exercise repository detection, Gitsigns attachment, and Oil's local
   -- mappings in a disposable repository without using the actual worktree.
-  local tmp = vim.fn.tempname()
+  -- The shell owns this fixture and removes it only after Nvim exits.
+  -- Gitsigns can still run asynchronous Git commands after on_attach.
+  local tmp = assert(arg[2], "Missing test repository path")
   local cwd = vim.fn.getcwd()
   vim.fn.mkdir(tmp .. "/nested", "p")
   local ok, err = xpcall(function()
@@ -87,7 +89,6 @@ else
   end, debug.traceback)
   vim.cmd.enew()
   vim.cmd.cd(vim.fn.fnameescape(cwd))
-  vim.fn.delete(tmp, "rf")
   assert(ok, err)
 end
 
