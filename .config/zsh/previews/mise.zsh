@@ -98,10 +98,11 @@ show_tool() {
     fi
   fi
   heading "$spec"
+  # Keep metadata in a fixed position while browsing version candidates.
+  print -r -- "$output"
   if [[ -n $backend ]]; then
-    print -r -- "Local versions for explicit backend: $backend"
-    print -r -- "(No local versions listed for shorthand: $tool)"
     print
+    print -r -- 'Local versions refer to the explicit backend.'
   fi
   if [[ -n $version ]]; then
     # Only claim literal matches. A prefix, alias or latest is not resolved
@@ -119,10 +120,9 @@ show_tool() {
       fi
     done
     if (( $#matches )); then
-      printf '\033[32m%s\033[0m\n\n' "${(j: / :)matches}"
+      printf '\n\033[32m%s\033[0m\n' "${(j: / :)matches}"
     fi
   fi
-  print -r -- "$output"
 }
 
 main() {

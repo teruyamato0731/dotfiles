@@ -56,16 +56,29 @@ expect() {
   fi
 }
 
-expect 'Local versions for explicit backend: aqua:junegunn/fzf' fzf '' '' mise ls-remote ''
+expect 'Local versions refer to the explicit backend.' fzf '' '' mise ls-remote ''
 expect $'\033[32mInstalled / Active\033[0m' 10.5.1 '' '' mise use fd@
 output=$(zsh -f "$renderer" 10.5.1 '' '' mise use fd@)
-[[ $output != *'Local versions for explicit backend:'* ]]
+[[ $output != *'Local versions refer to the explicit backend.'* ]]
 output=$(zsh -f "$renderer" 0.74.5 '' '' mise use aqua:junegunn/fzf@)
-[[ $output != *'Local versions for explicit backend:'* ]]
-expect 'No local versions listed for shorthand: fzf' 0.74.5 '' '' mise use fzf@
+[[ $output != *'Local versions refer to the explicit backend.'* ]]
+expect 'Local versions refer to the explicit backend.' 0.74.5 '' '' mise use fzf@
+# Metadata must start on the same line and remain unchanged across candidates.
+typeset -a lines
+for version in 0.74.5 0.74.4 0.73.0 latest; do
+  output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
+  lines=("${(@f)output}")
+  [[ ${lines[3]} == 'Backend: aqua:junegunn/fzf' ]]
+  [[ ${lines[4]} == 'Description: fuzzy finder' ]]
+  [[ ${lines[5]} == 'Installed Versions: 0.74.5 0.74.4' ]]
+  [[ ${lines[6]} == 'Active Version: 0.74.5' ]]
+  [[ ${lines[7]} == 'Requested Version: 0.74' ]]
+  [[ ${lines[9]} == 'Local versions refer to the explicit backend.' ]]
+  [[ $output != *'No local versions listed for shorthand'* ]]
+done
 expect 'Backend: aqua:example/missing' missing-backend '' '' mise tool ''
 output=$(zsh -f "$renderer" missing-backend '' '' mise tool '')
-[[ $output != *'Local versions for explicit backend:'* ]]
+[[ $output != *'Local versions refer to the explicit backend.'* ]]
 expect 'Backend: aqua:junegunn/fzf' fzf '' '' mise use -g fz
 expect $'\033[32mInstalled / Active\033[0m' 0.74.5 '' '' mise use -g fzf@
 expect $'\033[32mInstalled\033[0m' fzf@0.74.4 '' '' mise use fzf@

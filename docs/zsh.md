@@ -63,13 +63,15 @@ completion groups.
 Use the normal Tab completion with mise. Tool names show the information from
 `mise tool`; version candidates additionally show exact matches against
 installed, active and requested versions only when there is an exact match.
-Other candidates show the usual tool metadata without a redundant status line.
+The tool metadata always comes first, at a stable position across version
+candidates. A matching candidate gets a status line at the bottom; other
+candidates show only the metadata and any applicable backend notice.
 Prefixes and aliases such as `latest` are not resolved by the preview.
 
 When a registry shorthand has no local version information, the preview
 also checks its resolved explicit backend (for example, `fzf` and
 `aqua:junegunn/fzf`). If that identity has local versions, it displays them
-under an explicit-backend notice. This does not imply that the shorthand
+with a short explicit-backend notice after the metadata. This does not imply that the shorthand
 itself is installed: mise can manage the two identifiers separately.
 
 Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
