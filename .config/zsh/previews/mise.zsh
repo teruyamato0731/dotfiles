@@ -100,13 +100,8 @@ show_tool() {
   heading "$spec"
   # Keep metadata in a fixed position while browsing version candidates.
   print -r -- "$output"
-  if [[ -n $backend ]]; then
-    print
-    print -r -- 'Local versions refer to the explicit backend.'
-  fi
   if [[ -n $version ]]; then
-    # Only claim literal matches. A prefix, alias or latest is not resolved
-    # here (doing so could require a fresh remote version list).
+    # Mark exact local matches only. Aliases and prefixes are not resolved.
     for line in "${(@f)output}"; do
       case $line in
         ('Installed Versions:'*) label=Installed ;;
@@ -119,9 +114,24 @@ show_tool() {
         matches+=("$label")
       fi
     done
-    if (( $#matches )); then
-      printf '\n\033[32m%s\033[0m\n' "${(j: / :)matches}"
+    print
+    local separator=''
+    for label in Installed Active Requested; do
+      printf '%s' "$separator"
+      if (( ${matches[(Ie)$label]} )); then
+        printf '\033[32m[✓]\033[0m %s' "$label"
+      else
+        printf '\033[2m[ ] %s\033[0m' "$label"
+      fi
+      separator='  '
+    done
+    print
+    if [[ -n $backend ]]; then
+      print -r -- "Explicit backend: $backend"
     fi
+  elif [[ -n $backend ]]; then
+    print
+    print -r -- "Explicit backend: $backend"
   fi
 }
 
