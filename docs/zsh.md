@@ -58,6 +58,44 @@ fzf-tab previews files with bat, directories with eza, and exported variables
 with their current values. Press <code>[</code> or <code>]</code> to switch
 completion groups.
 
+### mise completion previews
+
+Use the normal Tab completion with mise. Tool names show the information from
+`mise tool`; version candidates additionally show exact matches against
+installed, active and requested versions using a fixed three-item checklist
+at the bottom. Checked items indicate exact local matches; unchecked items
+indicate no exact match, not a failed remote resolution. The metadata and
+status line stay in the same positions while browsing versions. Prefixes
+and aliases such as `latest` are not resolved by the preview.
+
+When a registry shorthand has no local version information, the preview
+also checks its resolved explicit backend (for example, `fzf` and
+`aqua:junegunn/fzf`). If that identity has local versions, it displays them
+with an `Explicit backend: <name>` notice below the status line (or metadata
+for a tool name). The status then refers to that backend, not the shorthand:
+mise can manage the two identifiers separately.
+
+Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
+`mise use fzf@<Tab>`, `mise <Tab>`, `mise tasks <Tab>` and
+`mise run <Tab>`. Recognized commands show help and recognized task names
+show their definitions. Options, settings and unknown contexts fall back to
+the completion description; actual file candidates use bat or eza when
+available. The preview never replays the typed command line.
+
+Preview lookups use mise offline mode with automatic installs, self-updates
+and upgrade pruning disabled, a short timeout when available, and no stdin.
+Git network transports are disabled and experimental remote git task fetches
+are disabled for task inspection. Missing cached information falls back to the
+candidate description. The native completion itself is unchanged and can still
+fetch version lists normally. Like native mise inspection, preview lookups may
+read project configuration and mise's local cache.
+
+To disable just these previews for the current shell:
+
+```zsh
+zstyle -d ':fzf-tab:complete:mise:*' fzf-preview
+```
+
 History is stored under <code>~/.local/state/zsh/history</code> by default.
 If <code>XDG_STATE_HOME</code> is set, zsh uses that directory instead.
 
