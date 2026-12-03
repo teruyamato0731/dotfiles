@@ -43,5 +43,7 @@ zstyle ':fzf-tab:complete:unset:*' fzf-preview 'print -r -- "${(P)word}"'
 
 zstyle ':fzf-tab:complete:mise:*' fzf-preview \
   'command zsh -f "$ZDOTDIR/previews/mise.zsh" "$word" "${desc-}" "${realpath-}" "${words[@]}"'
+# Preserve the order of native mise completion candidates.
+zstyle ':completion:*:mise:*' sort false
 
 zstyle ':fzf-tab:*' switch-group '[' ']'
