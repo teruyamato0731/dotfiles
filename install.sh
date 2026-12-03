@@ -51,6 +51,7 @@ APT_PACKAGES=(
   cmake
   libgtest-dev
   ccache
+  clangd-22
 )
 
 install_apt_packages() {

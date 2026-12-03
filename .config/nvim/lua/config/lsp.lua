@@ -87,10 +87,13 @@ function M.setup()
     callback = on_attach,
   })
 
-  -- Upstream configurations define root markers, filetypes and commands.
+  -- Keep the upstream root markers and language IDs, but use the Ubuntu
+  -- versioned executable rather than an unrelated clangd on PATH.
+  vim.lsp.config("clangd", { cmd = { "clangd-22" } })
+
   -- No global compiler flags, Python interpreter, or project lint rules.
   local servers = {
-    clangd = "clangd",
+    clangd = "clangd-22",
     ty = "ty",
     ruff = "ruff",
   }
@@ -99,7 +102,8 @@ function M.setup()
       vim.lsp.enable(name)
     else
       vim.schedule(function()
-        vim.notify("LSP disabled: " .. name .. " (" .. executable .. " not found). Run mise install.",
+        local hint = name == "clangd" and "Install the clangd-22 APT package." or "Run mise install."
+        vim.notify("LSP disabled: " .. name .. " (" .. executable .. " not found). " .. hint,
           vim.log.levels.WARN)
       end)
     end

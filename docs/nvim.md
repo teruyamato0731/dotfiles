@@ -184,20 +184,20 @@ use `rgf`, `yazi`, and `lazygit` in separate WezTerm panes.
 
 ## C/C++ and Python development
 
-The shared mise tool configuration installs:
+The shared APT and mise configurations install:
 
 | Tool | Version | Purpose |
 | --- | --- | --- |
-| clangd | 23.1.0 | C/C++ language server and clang-format-based formatting |
+| clangd | 22.x (APT) | C/C++ language server and clang-format-based formatting |
 | ty | 1.0.0 | Python type analysis, navigation, hover and completion |
 | Ruff | 0.17.6 | Python lint, code actions, import organization and formatting |
 
-clangd uses the official Linux release archive (x86-64); ty and Ruff use
-aqua and standalone Rust binaries. No additional Python environment or
-Node.js installation is required for the servers. The ty 1.0.0 pin
-temporarily uses a tool-specific one-day release-age policy; the global
-seven-day policy remains unchanged. Remove the exception after the
-release passes the seven-day cutoff (2026-12-09 JST).
+clangd uses the Ubuntu 26.04 `clangd-22` APT package. The LSP config
+explicitly launches `clangd-22`; the major version is selected while
+patch updates follow Ubuntu's package repositories. No extra APT source,
+unversioned symlink or update-alternatives setup is required.
+ty and Ruff use aqua and standalone Rust binaries. No additional Python
+environment or Node.js installation is required for the servers.
 nvim-lspconfig v2.13.0 supplies configuration data only. Neovim uses
 `vim.lsp.config` and `vim.lsp.enable`; no Mason or third-party completion
 engine. Only available servers are enabled, and they start for matching
@@ -206,6 +206,8 @@ buffers rather than at every editor startup.
 After updating existing dotfiles, install the new tools and sync plugins:
 
 ```bash
+sudo apt-get update
+sudo apt-get install -y clangd-22
 mise -C "$HOME" install
 mise -C "$HOME" run nvim:sync
 ```
@@ -285,7 +287,7 @@ and lint commands remain useful independently.
 Use `:checkhealth vim.lsp` or `:LspInfo` to inspect active clients and
 `:lsp restart` to restart clients after changing configuration.
 Run `:set filetype?` and check the server executable with
-`:echo executable("clangd")` (or the relevant server) if attachment fails.
+`:echo executable("clangd-22")` (or the relevant server) if attachment fails.
 
 ## Configuration and clipboard
 

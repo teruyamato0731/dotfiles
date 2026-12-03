@@ -30,7 +30,7 @@ else
   for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
     assert(package.loaded[module], "Plugin did not load: " .. module)
   end
-  for _, executable in ipairs({ "fzf", "fd", "rg", "bat", "clangd", "ty", "ruff" }) do
+  for _, executable in ipairs({ "fzf", "fd", "rg", "bat", "clangd-22", "ty", "ruff" }) do
     assert(vim.fn.executable(executable) == 1, "Missing executable: " .. executable)
   end
   for _, keys in ipairs({ "ff", "fg", "fb", "fr", "fh", "f.", "gg", "e" }) do

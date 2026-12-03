@@ -61,6 +61,8 @@ local function check_format(buf, path, formatter)
 end
 
 local cppbuf = open(cpp, { "clangd" })
+local clangd = vim.lsp.get_clients({ bufnr = cppbuf, name = "clangd" })[1]
+assert(clangd.config.cmd[1] == "clangd-22", "Unexpected clangd executable")
 check_format(cppbuf, cpp, "clangd")
 local pybuf = open(python, { "ty", "ruff" })
 local ty = vim.lsp.get_clients({ bufnr = pybuf, name = "ty" })[1]

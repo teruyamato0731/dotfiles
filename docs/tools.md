@@ -13,13 +13,15 @@ The main groups installed by this repository are:
 
 | Group | Tools |
 | --- | --- |
-| Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, jq, build-essential, cmake, libgtest-dev, and ccache |
+| Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, jq, build-essential, cmake, libgtest-dev, ccache, and clangd-22 |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, Neovim, clangd, ty, Ruff, and Starship |
+| Development tools | mise, uv, edit, Neovim, ty, Ruff, and Starship |
 | Terminal file management | Yazi |
 
-Versions are pinned in the mise configuration. Use <code>mise ls</code> to
+Versions of mise-managed tools are pinned in the mise configuration.
+APT packages follow Ubuntu updates; clangd is selected by major version.
+Use <code>mise ls</code> to
 inspect the active versions and <code>mise which COMMAND</code> to locate the
 binary selected by mise.
 
