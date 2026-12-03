@@ -70,37 +70,67 @@ assert(ty:supports_method("textDocument/hover", pybuf), "ty hover unavailable")
 assert(not ruff.server_capabilities.hoverProvider, "Ruff hover should be disabled")
 check_format(pybuf, python, "ruff")
 
--- Verify each server's diagnostics independently: an incompatible
--- assignment for ty and an unused import for Ruff (F401 by default).
-vim.api.nvim_buf_set_lines(pybuf, 0, -1, false, {
+-- Check diagnostics on opening a separate fixture after both servers
+-- have completed initialization and Ruff has registered formatting.
+-- This isolates diagnostic delivery from rapid formatting/write changes.
+local diagnostic_path = write("diagnostics.py", {
   "import os",
   'value: int = "text"',
 })
-vim.cmd.write()
+local diagnostic_buf = open(diagnostic_path, { "ty", "ruff" })
+ty = vim.lsp.get_clients({ bufnr = diagnostic_buf, name = "ty" })[1]
+ruff = vim.lsp.get_clients({ bufnr = diagnostic_buf, name = "ruff" })[1]
 
+-- Inspect the namespaces actually populated by Neovim. A pull provider
+-- may register an identifier dynamically rather than declare it in the
+-- initial server capabilities. Do not assume a single pull namespace.
 local function has_diagnostic(client, predicate)
-  local provider = client.server_capabilities.diagnosticProvider
-  local identifier = type(provider) == "table" and provider.identifier or nil
-  for _, namespace in ipairs({
-    vim.lsp.diagnostic.get_namespace(client.id, false),
-    vim.lsp.diagnostic.get_namespace(client.id, true, identifier),
-  }) do
-    for _, diagnostic in ipairs(vim.diagnostic.get(pybuf, { namespace = namespace })) do
-      if predicate(diagnostic) then
-        return true
+  local prefix = ("nvim.lsp.%s.%d"):format(client.name, client.id)
+  for namespace, info in pairs(vim.diagnostic.get_namespaces()) do
+    if info.name == prefix or vim.startswith(info.name or "", prefix .. ".") then
+      for _, diagnostic in ipairs(vim.diagnostic.get(diagnostic_buf, { namespace = namespace })) do
+        if predicate(diagnostic) then
+          return true
+        end
       end
     end
   end
   return false
 end
 
-assert(vim.wait(20000, function()
+local function has_ty_error()
   return has_diagnostic(ty, function(diagnostic)
-    return diagnostic.lnum == 1
-  end) and has_diagnostic(ruff, function(diagnostic)
-    return diagnostic.code == "F401"
+    return diagnostic.lnum == 1 and diagnostic.severity == vim.diagnostic.severity.ERROR
   end)
-end, 50), "Missing ty type diagnostic or Ruff F401 diagnostic")
+end
+
+local function has_ruff_error()
+  return has_diagnostic(ruff, function(diagnostic)
+    return diagnostic.lnum == 0 and diagnostic.code == "F401"
+  end)
+end
+
+if not vim.wait(20000, function()
+  return has_ty_error() and has_ruff_error()
+end, 50) then
+  -- Keep enough evidence in CI to distinguish a missing server response
+  -- from an incorrect namespace, severity, or rule-code assertion.
+  for namespace, info in pairs(vim.diagnostic.get_namespaces()) do
+    local diagnostics = vim.diagnostic.get(diagnostic_buf, { namespace = namespace })
+    if #diagnostics > 0 then
+      print(("Diagnostics in %s: %s"):format(info.name, vim.inspect(diagnostics)))
+    end
+  end
+  for _, client in ipairs({ ty, ruff }) do
+    print(("%s diagnostic provider: %s"):format(client.name,
+      vim.inspect(client.server_capabilities.diagnosticProvider)))
+    print(("%s supports pull diagnostics: %s"):format(client.name,
+      tostring(client:supports_method("textDocument/diagnostic", diagnostic_buf))))
+  end
+  error(("Missing diagnostics: ty invalid assignment=%s, Ruff F401=%s"):format(
+    tostring(has_ty_error()), tostring(has_ruff_error())))
+end
+print("Independent ty and Ruff diagnostic checks passed")
 
 vim.wait(100, function() return false end, 10)
 assert(vim.v.errmsg == "", vim.v.errmsg)

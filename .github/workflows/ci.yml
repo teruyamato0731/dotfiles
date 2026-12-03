@@ -76,6 +76,7 @@ jobs:
         uses: devcontainers/ci@v0.3
         with:
           runCmd: |
+            set -eu
             ln -s "$PWD" "$HOME/dotfiles"
             ./install.sh
             echo "::group::Re-run installer to verify idempotency"
