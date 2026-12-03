@@ -38,7 +38,16 @@ local function open(path, servers)
   return buf
 end
 
-local function check_format(buf, path)
+local function check_format(buf, path, formatter)
+  -- Some servers (notably Ruff) register formatting dynamically after
+  -- initialization. Attachment alone does not imply formatting readiness.
+  assert(vim.wait(20000, function()
+    return #vim.lsp.get_clients({
+      bufnr = buf,
+      name = formatter,
+      method = "textDocument/formatting",
+    }) > 0
+  end, 50), "Formatting capability not registered: " .. formatter)
   local before = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   -- Force a write even if the buffer has not changed, to detect any save hook.
   vim.bo[buf].modified = true
@@ -52,14 +61,14 @@ local function check_format(buf, path)
 end
 
 local cppbuf = open(cpp, { "clangd" })
-check_format(cppbuf, cpp)
+check_format(cppbuf, cpp, "clangd")
 local pybuf = open(python, { "ty", "ruff" })
 local ty = vim.lsp.get_clients({ bufnr = pybuf, name = "ty" })[1]
 local ruff = vim.lsp.get_clients({ bufnr = pybuf, name = "ruff" })[1]
 assert(ty:supports_method("textDocument/completion", pybuf), "ty completion unavailable")
 assert(ty:supports_method("textDocument/hover", pybuf), "ty hover unavailable")
 assert(not ruff.server_capabilities.hoverProvider, "Ruff hover should be disabled")
-check_format(pybuf, python)
+check_format(pybuf, python, "ruff")
 
 -- Verify each server's diagnostics independently: an incompatible
 -- assignment for ty and an unused import for Ruff (F401 by default).
