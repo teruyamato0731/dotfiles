@@ -21,6 +21,7 @@ if missing then
   for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
     assert(not package.loaded[module], "Unexpected plugin load: " .. module)
   end
+  assert(not package.loaded["config.lsp"], "Unexpected LSP setup")
   assert(vim.o.showmode, "Fallback should keep the native mode indicator")
   assert(vim.fn.maparg("<Space>ff", "n") == "", "Unexpected picker mapping")
   local dir = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
@@ -29,7 +30,7 @@ else
   for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
     assert(package.loaded[module], "Plugin did not load: " .. module)
   end
-  for _, executable in ipairs({ "fzf", "fd", "rg", "bat" }) do
+  for _, executable in ipairs({ "fzf", "fd", "rg", "bat", "clangd-22", "ty", "ruff" }) do
     assert(vim.fn.executable(executable) == 1, "Missing executable: " .. executable)
   end
   for _, keys in ipairs({ "ff", "fg", "fb", "fr", "fh", "f.", "gg", "e" }) do
