@@ -30,7 +30,7 @@ check() {
 # Disable Git transports. A synchronized install and normal startup must
 # work without fetching. This is not a network namespace isolation test.
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" run nvim:sync
-check env GIT_ALLOW_PROTOCOL= "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim.lua"
 
 # Starting before synchronization must work without installing plugins or

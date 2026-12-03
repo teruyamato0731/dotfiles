@@ -3,9 +3,10 @@
 Neovim is an optional editor for both the `dev` and `host` profiles. It is
 installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
-`vim.pack` package manager rather than a distribution. This first stage
-provides editing fundamentals and WhichKey; file search, Git integration,
-and language servers will be added separately.
+`vim.pack` package manager rather than a distribution. It provides editing
+fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
+a lualine statusline. Language servers are
+introduced separately.
 
 ## Installation
 
@@ -18,9 +19,10 @@ Use the normal installer in a fresh or existing dotfiles environment:
 ```
 
 The installer links <code>~/.config/nvim</code> to the repository and runs
-`nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise; WhichKey
-v3.17.0 is pinned by its exact commit in `nvim-pack-lock.json`.
-No separate plugin manager or Nerd Font is needed.
+`nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise. Plugins are pinned by exact commits in
+`nvim-pack-lock.json` (release tags for WhichKey, Oil, and Gitsigns; commit
+pins for fzf-lua and lualine). The existing mise-managed fzf, fd, rg and
+bat tools are reused. No separate plugin manager or Nerd Font is required.
 
 If you already have a Neovim configuration (including a symlink), move or
 back it up yourself before installation. The installer refuses to replace
@@ -80,6 +82,19 @@ mappings. WhichKey also provides help for built-in operators and motions.
 | Space, w | Save |
 | Ctrl-S | Save (terminal must pass Ctrl-S through) |
 | Space, ? | Show keybindings (plain map listing without WhichKey) |
+| Space, f, f | Find project files |
+| Space, f, g | Search project text with ripgrep |
+| Space, f, b | Find open buffers |
+| Space, f, r | Recent files |
+| Space, f, h | Search help tags |
+| Space, f, . | Resume last picker |
+| Space, e | Open Oil in the current file directory |
+| Space, g, g | Git status picker |
+| Space, g, p | Preview changed hunk |
+| Space, g, b | Blame current line |
+| Space, g, d | Diff against index |
+| Space, g, s | Stage or unstage hunk |
+| `]c` / `[c` | Next / previous change (tracked files) |
 
 If Ctrl-S is intercepted by terminal flow control, use `:w` or Space, w.
 Ctrl-P and Insert-mode Ctrl-S retain their native meaning. WhichKey uses
@@ -93,7 +108,7 @@ windows rather than representing a single file.
 | VS Code operation | Native Neovim equivalent |
 | --- | --- |
 | Open file | `:edit path` (Tab completion) |
-| Browse directory | `:Explore` (netrw), or `nvim .` |
+| Browse directory | `:Oil`, Space, e, or `nvim .` (netrw with `:Explore` in fallback mode) |
 | Switch editor | `:ls`, `:buffer N`, `:bnext`, `:bprev`, `Ctrl-^` |
 | Close editor | `:bdelete` |
 | Split editor | `:split`, `:vsplit` |
@@ -103,9 +118,59 @@ windows rather than representing a single file.
 | Problem list | `:copen`, `:lopen` (Quickfix / Location List) |
 | Terminal | `:terminal`; `Ctrl-\\ Ctrl-N` returns to Normal mode |
 
-Use the existing shell tools for repository search and Git operations at
-this stage. For example, run `gcd` and then `nvim .`; use `rgf`, `yazi`,
-and `lazygit` in separate WezTerm panes as before.
+### Project search
+
+Use Space, f, f for fuzzy file names or Space, f, g for live text search.
+Both use the current file's nearest Git root, including worktrees; if
+there is no Git root, they use the current window's working directory.
+For unnamed or special buffers, root discovery starts at that directory.
+Hidden files are included but Git ignore rules still apply, and .git/.jj
+metadata is excluded. Enter opens a selection, Esc closes the picker,
+and Ctrl-V / Ctrl-S open a vertical / horizontal split inside fzf-lua.
+The global Normal-mode Ctrl-S save and Ctrl-P remain unchanged.
+fzf-lua manages the picker process; the existing shell FZF_* variables
+and shell bindings are not modified.
+
+### Oil file management
+
+Oil displays a directory as an editable buffer. In an Oil buffer:
+
+| Key | Action |
+| --- | --- |
+| Enter | Open file or directory |
+| `-` | Parent directory |
+| `g.` | Toggle hidden files |
+| `gP` | Preview file |
+| `gS` | Open in vertical split |
+| `g?` | Oil-specific help |
+| `:w` / Space, w / Ctrl-S | Review and apply file operations |
+
+Edit a filename to rename it, insert a new line to create a file (append
+a slash for a directory), or delete its line to remove an entry. Changes
+are applied only on write, with confirmation; deletions are permanent,
+not moved to trash. Review the confirmation carefully. Before writing,
+undo with `u` or discard edits with `:q!`. Oil's default Ctrl-P and
+Ctrl-S shortcuts are disabled to preserve the editor mappings. No file
+icon plugin is required.
+
+### Git and statusline
+
+Gitsigns marks changes in the sign column for tracked files. Use
+`]c` / `[c` to navigate, Space, g, p to preview, and Space, g, s to
+stage or unstage a hunk. The hunk mappings are buffer-local; native diff
+motions are retained in diff windows. Use `:Gitsigns reset_hunk` only
+when you deliberately want to discard changes; there is no reset
+shortcut. The Git status picker is intended for reviewing changed files,
+with its direct stage/unstage/reset shortcuts disabled. For repository-wide
+operations, continue using lazygit, Git CLI, or VS Code.
+
+Lualine shows mode, branch, diff counts, diagnostics (when available),
+relative file path, encoding, file format/type, and cursor location in
+a shared statusline. It follows Neovim's stock colorscheme and does not
+require a Nerd Font. No automatic blame or LSP is enabled.
+
+The existing shell tools remain useful: run `gcd` and then `nvim .`, or
+use `rgf`, `yazi`, and `lazygit` in separate WezTerm panes.
 
 ## Configuration and clipboard
 
@@ -167,8 +232,11 @@ bash ~/dotfiles/script/check_nvim.sh
 ```
 
 The check verifies managed config, keymaps, plugin revisions, lock
-stability, the default editor, and startup without plugins or Git
-transport. CI runs it in both profiles. If a startup error appears,
+stability, the default editor, startup without plugins or Git transport,
+plugin setup and keymaps, and a disposable Git repository for Gitsigns
+attachment, root discovery, and Oil buffer checks. The interactive fzf
+picker and file mutations are not exercised by the headless test. CI
+runs it in both profiles. If a startup error appears,
 `nvim --clean` starts without the managed configuration. Use
 `:messages`, `:checkhealth`, and `:help vim.pack` to investigate.
 If package synchronization fails, check Git/network access and the

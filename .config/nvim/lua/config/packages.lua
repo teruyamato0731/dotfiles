@@ -6,6 +6,26 @@ M.specs = {
     src = "https://github.com/folke/which-key.nvim",
     version = "v3.17.0",
   },
+  {
+    name = "fzf-lua",
+    src = "https://github.com/ibhagwan/fzf-lua",
+    version = "a3b5e6bebcc604d0286fffa1c4eb05b066a2a198",
+  },
+  {
+    name = "oil.nvim",
+    src = "https://github.com/stevearc/oil.nvim",
+    version = "v2.16.0",
+  },
+  {
+    name = "gitsigns.nvim",
+    src = "https://github.com/lewis6991/gitsigns.nvim",
+    version = "v2.1.0",
+  },
+  {
+    name = "lualine.nvim",
+    src = "https://github.com/nvim-lualine/lualine.nvim",
+    version = "221ce6b2d999187044529f49da6554a92f740a96",
+  },
 }
 
 local function lock_path()
