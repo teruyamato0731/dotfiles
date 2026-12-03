@@ -112,10 +112,10 @@ The Docker tab, pane, and container-selection workflow is documented in
 ## Features
 
 The installer configures a shared CLI-focused environment with mise and
-shell integrations for Bash and zsh. Neovim is available in both profiles;
-its plugins are synchronized during bootstrap. The default editor remains
-<code>edit</code>. Detailed usage is organized by
-workflow:
+shell integrations for Bash and zsh. Neovim is available in both profiles
+with fuzzy search, file management, Git signs, and a statusline. Its plugins
+are synchronized during bootstrap. The default editor remains <code>edit</code>.
+Detailed usage is organized by workflow:
 
 - [CLI tools and common workflows](docs/tools.md)
 - [Bash, zsh, and fzf](docs/shell.md)

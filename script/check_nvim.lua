@@ -18,11 +18,29 @@ assert(vim.fn.maparg("<Space>w", "n") ~= "")
 assert(vim.fn.maparg("<Space>?", "n") ~= "")
 
 if missing then
-  assert(not package.loaded["which-key"], "Unexpected plugin load")
+  for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
+    assert(not package.loaded[module], "Unexpected plugin load: " .. module)
+  end
+  assert(vim.o.showmode, "Fallback should keep the native mode indicator")
+  assert(vim.fn.maparg("<Space>ff", "n") == "", "Unexpected picker mapping")
   local dir = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
   assert(not vim.uv.fs_stat(dir), "Normal startup must not create the package directory")
 else
-  assert(package.loaded["which-key"], "Which-key did not load")
+  for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
+    assert(package.loaded[module], "Plugin did not load: " .. module)
+  end
+  for _, executable in ipairs({ "fzf", "fd", "rg", "bat" }) do
+    assert(vim.fn.executable(executable) == 1, "Missing executable: " .. executable)
+  end
+  for _, keys in ipairs({ "ff", "fg", "fb", "fr", "fh", "f.", "gg", "e" }) do
+    assert(vim.fn.maparg("<Space>" .. keys, "n") ~= "", "Missing mapping: " .. keys)
+  end
+  assert(vim.fn.exists(":Oil") == 2, "Oil command unavailable")
+  assert(vim.fn.exists(":FzfLua") == 2, "FzfLua command unavailable")
+  assert(vim.fn.exists(":Gitsigns") == 2, "Gitsigns command unavailable")
+  assert(require("lualine").get_config().options.globalstatus, "Lualine global statusline disabled")
+  assert(not vim.o.showmode, "Duplicate mode indicator")
+
   local plugins = vim.pack.get(nil, { info = false })
   local lock = vim.json.decode(table.concat(vim.fn.readfile(
     vim.fs.joinpath(vim.fn.stdpath("config"), "nvim-pack-lock.json")), "\n")).plugins
@@ -34,6 +52,44 @@ else
     assert(result.code == 0 and vim.trim(result.stdout) == lock[plugin.spec.name].rev,
       "Incorrect Git revision: " .. plugin.spec.name)
   end
+  -- Exercise repository detection, Gitsigns attachment, and Oil's local
+  -- mappings in a disposable repository without using the actual worktree.
+  -- The shell owns this fixture and removes it only after Nvim exits.
+  -- Gitsigns can still run asynchronous Git commands after on_attach.
+  local tmp = assert(arg[2], "Missing test repository path")
+  local cwd = vim.fn.getcwd()
+  vim.fn.mkdir(tmp .. "/nested", "p")
+  local ok, err = xpcall(function()
+    local function git(args)
+      local result = vim.system(vim.list_extend({ "git", "-C", tmp }, args),
+        { text = true }):wait()
+      assert(result.code == 0, result.stderr)
+    end
+    git({ "init", "--quiet" })
+    local file = tmp .. "/nested/example.txt"
+    vim.fn.writefile({ "example" }, file)
+    git({ "add", "--", "nested/example.txt" })
+    git({ "-c", "user.name=Neovim check", "-c", "user.email=nvim@example.invalid",
+      "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+      "commit", "--quiet", "-m", "Fixture" })
+    vim.cmd.edit(vim.fn.fnameescape(file))
+    assert(require("config.project").root() == tmp, "Wrong project root")
+    assert(vim.wait(5000, function()
+      return vim.fn.maparg("<Space>gp", "n", false, true).buffer == 1
+    end, 20), "Gitsigns did not attach to tracked file")
+    assert(vim.fn.maparg("]c", "n", false, true).buffer == 1, "Missing hunk navigation")
+    require("oil").open(tmp .. "/nested")
+    assert(vim.wait(5000, function()
+      return vim.bo.filetype == "oil" and vim.fn.maparg("gP", "n") ~= ""
+    end, 20), "Oil did not open the directory")
+    assert(vim.fn.maparg("<C-p>", "n") == "", "Oil overwrote Ctrl-P")
+    assert(vim.fn.maparg("<C-s>", "n", false, true).desc == "Write file",
+      "Oil overwrote Normal Ctrl-S")
+    assert(vim.fn.maparg("gS", "n") ~= "", "Missing Oil split mapping")
+  end, debug.traceback)
+  vim.cmd.enew()
+  vim.cmd.cd(vim.fn.fnameescape(cwd))
+  assert(ok, err)
 end
 
 -- Process scheduled startup callbacks before checking error state again.

@@ -5,4 +5,8 @@ require("config.keymaps")
 -- the package manager during normal startup when the locked set is present.
 if require("config.packages").load() then
   require("plugins.which-key")
+  require("plugins.fzf-lua")
+  require("plugins.oil")
+  require("plugins.gitsigns")
+  require("plugins.lualine")
 end
