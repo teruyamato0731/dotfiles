@@ -8,6 +8,15 @@ dotfiles.root = "~/dotfiles"
 dotfiles.default_mode = "symlink"
 not_found_auto_install = false
 
+[bootstrap.packages]
+# C/C++ development
+"apt:build-essential" = "latest"
+"apt:cmake" = "latest"
+"apt:libgtest-dev" = "latest"
+"apt:ccache" = "latest"
+"apt:clangd-22" = "latest"
+"apt:clang-format-22" = "latest"
+
 [bootstrap.repos]
 "~/.local/share/zsh/plugins/fzf-tab" = { url = "https://github.com/Aloxaf/fzf-tab.git", ref = "24105b15714bfec37989ed5c5b6e60f572253019" }
 "~/.local/share/zsh/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5" }

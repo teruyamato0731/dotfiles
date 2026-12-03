@@ -47,10 +47,6 @@ APT_PACKAGES=(
   tree
   htop
   jq
-  build-essential
-  cmake
-  libgtest-dev
-  ccache
 )
 
 install_apt_packages() {
