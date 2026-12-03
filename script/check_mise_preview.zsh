@@ -47,10 +47,140 @@ expect() {
 
 expect 'Backend: aqua:junegunn/fzf' fzf '' '' mise ls-remote ''
 expect 'Backend: aqua:junegunn/fzf' fzf '' '' mise use -g fz
-expect 'Exact local matches: Installed, Active' 0.74.5 '' '' mise use -g fzf@
-expect 'Exact local matches: Installed' fzf@0.74.4 '' '' mise use fzf@
-expect 'Exact local matches: Requested' 0.74 '' '' mise use fzf@
-expect 'No exact local match listed' latest '' '' mise use fzf@
+expect 'Installed / Active' 0.74.5 '' '' mise use -g fzf@
+expect  '' '' mise use fzf@
+expect  '' '' mise use fzf@
+expect 'Backend: aqua:junegunn/fzf' latest '' '' mise use fzf@
+for version in latest 0.73.0 0.7; do
+  output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
+  [[ $output == *'Backend: aqua:junegunn/fzf'* && $output != *'No exact local match'* ]]
+  [[ $output != *
+expect 'Installed / Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32m'* ]]
+done
+expect 'Exact local matches: Installed, Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32mInstalled\033[0m' fzf@0.74.4 '' '' mise use fzf@
+expect 'Requested' 0.74 '' '' mise use fzf@
+expect 'Backend: aqua:junegunn/fzf' latest '' '' mise use fzf@
+for version in latest 0.73.0 0.7; do
+  output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
+  [[ $output == *'Backend: aqua:junegunn/fzf'* && $output != *'No exact local match'* ]]
+  [[ $output != *
+expect 'Installed / Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32m'* ]]
+done
+expect 'Exact local matches: Installed, Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32mRequested\033[0m' 0.74 '' '' mise use fzf@
+expect 'Backend: aqua:junegunn/fzf' latest '' '' mise use fzf@
+for version in latest 0.73.0 0.7; do
+  output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
+  [[ $output == *'Backend: aqua:junegunn/fzf'* && $output != *'No exact local match'* ]]
+  [[ $output != *
+expect 'Installed / Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32m'* ]]
+done
+expect 'Exact local matches: Installed, Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32mInstalled\033[0m' fzf@0.74.4 '' '' mise use fzf@
+expect 'Requested' 0.74 '' '' mise use fzf@
+expect 'Backend: aqua:junegunn/fzf' latest '' '' mise use fzf@
+for version in latest 0.73.0 0.7; do
+  output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
+  [[ $output == *'Backend: aqua:junegunn/fzf'* && $output != *'No exact local match'* ]]
+  [[ $output != *
+expect 'Installed / Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
+expect 'Usage: mise' use '' '' mise ''
+expect 'Usage: mise' info '' '' mise tasks ''
+expect 'Run: pytest' check '' '' mise run ''
+expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'unknown description' missing 'unknown description' '' mise tool ''
+: > "$PREVIEW_LOG"
+expect 'global option' --global 'global option' '' mise use --
+expect 'backend description' aqua 'backend description' '' mise registry --backend ''
+expect 'setting description' color 'setting description' '' mise settings get ''
+expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+[[ ! -s $PREVIEW_LOG ]]
+
+print -r -- 'mise preview tests passed'
+\033[32m'* ]]
+done
 expect 'Exact local matches: Installed, Active' 0.74.5 '' '' mise use node aqua:junegunn/fzf@
 expect 'Usage: mise' use '' '' mise ''
 expect 'Usage: mise' info '' '' mise tasks ''

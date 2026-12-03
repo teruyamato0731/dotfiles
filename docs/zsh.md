@@ -62,8 +62,9 @@ completion groups.
 
 Use the normal Tab completion with mise. Tool names show the information from
 `mise tool`; version candidates additionally show exact matches against
-installed, active and requested versions. Prefixes and aliases such as
-`latest` are not resolved by the preview.
+installed, active and requested versions only when there is an exact match.
+Other candidates show the usual tool metadata without a redundant status line.
+Prefixes and aliases such as `latest` are not resolved by the preview.
 
 Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
 `mise use fzf@<Tab>`, `mise <Tab>`, `mise tasks <Tab>` and

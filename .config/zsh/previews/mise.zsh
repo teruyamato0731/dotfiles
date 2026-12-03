@@ -78,10 +78,7 @@ show_tool() {
       fi
     done
     if (( $#matches )); then
-      printf '\033[32mExact local matches: %s\033[0m\n\n' "${(j:, :)matches}"
-    else
-      print -r -- 'No exact local match listed (aliases and prefixes are not resolved).'
-      print
+      printf '\033[32m%s\033[0m\n\n' "${(j: / :)matches}"
     fi
   fi
   print -r -- "$output"
