@@ -21,10 +21,21 @@ test "$MISE_UPGRADE_AUTO_PRUNE" = 0
 test "$GIT_ALLOW_PROTOCOL" = file
 printf '%s\n' "$*" >> "$PREVIEW_LOG"
 case "$*" in
-  'tool -- fzf'|'tool -- aqua:junegunn/fzf')
+  'tool -- aqua:junegunn/fzf')
     printf '%s\n' 'Backend: aqua:junegunn/fzf' 'Description: fuzzy finder' \
       'Installed Versions: 0.74.5 0.74.4' 'Active Version: 0.74.5' \
       'Requested Version: 0.74'
+    ;;
+  'tool -- fd')
+    printf '%s\n' 'Backend: aqua:sharkdp/fd' 'Installed Versions: 10.5.1' \
+      'Active Version: 10.5.1' 'Requested Version: 10'
+    ;;
+  'tool -- fzf')
+    printf '%s\n' 'Backend:            aqua:junegunn/fzf' \
+      'Description:        fuzzy finder' 'Installed Versions:' 'Tool Options:       [none]'
+    ;;
+  'tool -- missing-backend')
+    printf '%s\n' 'Backend: aqua:example/missing' 'Installed Versions:'
     ;;
   'use --help'|'tasks info --help') printf '%s\n' 'Usage: mise ...' ;;
   'tasks info -- check') printf '%s\n' 'Task: check' 'Run: pytest' ;;
@@ -45,7 +56,16 @@ expect() {
   fi
 }
 
-expect 'Backend: aqua:junegunn/fzf' fzf '' '' mise ls-remote ''
+expect 'Local versions for explicit backend: aqua:junegunn/fzf' fzf '' '' mise ls-remote ''
+expect $'\033[32mInstalled / Active\033[0m' 10.5.1 '' '' mise use fd@
+output=$(zsh -f "$renderer" 10.5.1 '' '' mise use fd@)
+[[ $output != *'Local versions for explicit backend:'* ]]
+output=$(zsh -f "$renderer" 0.74.5 '' '' mise use aqua:junegunn/fzf@)
+[[ $output != *'Local versions for explicit backend:'* ]]
+expect 'No local versions listed for shorthand: fzf' 0.74.5 '' '' mise use fzf@
+expect 'Backend: aqua:example/missing' missing-backend '' '' mise tool ''
+output=$(zsh -f "$renderer" missing-backend '' '' mise tool '')
+[[ $output != *'Local versions for explicit backend:'* ]]
 expect 'Backend: aqua:junegunn/fzf' fzf '' '' mise use -g fz
 expect $'\033[32mInstalled / Active\033[0m' 0.74.5 '' '' mise use -g fzf@
 expect $'\033[32mInstalled\033[0m' fzf@0.74.4 '' '' mise use fzf@

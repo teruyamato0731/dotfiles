@@ -49,8 +49,26 @@ show_task() {
   print -r -- "$output"
 }
 
+# A registry shorthand and an explicitly named backend can have separate
+# installations/configuration entries. Only use the backend as a secondary
+# lookup when the shorthand has no local version information.
+has_local_versions() {
+  local line values
+  for line in "${(@f)1}"; do
+    case $line in
+      ('Installed Versions:'*|'Active Version:'*|'Requested Version:'*)
+        values=${line#*:}
+        values=${values#"${values%%[![:space:]]*}"}
+        [[ -n $values && $values != '[none]' ]] && return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
 show_tool() {
   local spec=$candidate tool version='' output line label values
+  local backend='' backend_output
   local -a matches
   # fzf-tab may expose either a full tool@version or just the completion
   # fragment. The typed prefix identifies the tool in the latter case.
@@ -61,7 +79,30 @@ show_tool() {
   [[ -n $tool && $tool != -* ]] || { fallback; return; }
   [[ $spec == *@* ]] && version=${spec#*@}
   output=$(preview_mise tool -- "$tool") || { fallback; return; }
+  # mise tool compares the requested tool identity strictly, even when a
+  # registry name resolves to the same backend as an explicit config entry.
+  if [[ $tool != *:* ]] && ! has_local_versions "$output"; then
+    for line in "${(@f)output}"; do
+      if [[ $line == 'Backend:'* ]]; then
+        backend=${line#Backend:}
+        backend=${backend#"${backend%%[![:space:]]*}"}
+        break
+      fi
+    done
+    if [[ $backend == *:* && $backend != -* && $backend != *[[:space:]]* ]] &&
+       backend_output=$(preview_mise tool -- "$backend") &&
+       has_local_versions "$backend_output"; then
+      output=$backend_output
+    else
+      backend=''
+    fi
+  fi
   heading "$spec"
+  if [[ -n $backend ]]; then
+    print -r -- "Local versions for explicit backend: $backend"
+    print -r -- "(No local versions listed for shorthand: $tool)"
+    print
+  fi
   if [[ -n $version ]]; then
     # Only claim literal matches. A prefix, alias or latest is not resolved
     # here (doing so could require a fresh remote version list).

@@ -66,6 +66,12 @@ installed, active and requested versions only when there is an exact match.
 Other candidates show the usual tool metadata without a redundant status line.
 Prefixes and aliases such as `latest` are not resolved by the preview.
 
+When a registry shorthand has no local version information, the preview
+also checks its resolved explicit backend (for example, `fzf` and
+`aqua:junegunn/fzf`). If that identity has local versions, it displays them
+under an explicit-backend notice. This does not imply that the shorthand
+itself is installed: mise can manage the two identifiers separately.
+
 Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
 `mise use fzf@<Tab>`, `mise <Tab>`, `mise tasks <Tab>` and
 `mise run <Tab>`. Recognized commands show help and recognized task names
