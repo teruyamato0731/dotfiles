@@ -6,6 +6,8 @@ local formatters = {
   c = "clangd",
   cpp = "clangd",
   python = "ruff",
+  lua = "stylua",
+  toml = "tombi",
 }
 
 function M.format(bufnr)
@@ -34,6 +36,10 @@ local function on_attach(event)
   -- Ruff still provides diagnostics, code actions and formatting.
   if client.name == "ruff" then
     client.server_capabilities.hoverProvider = false
+  elseif client.name == "lua_ls" then
+    -- StyLua owns Lua formatting; LuaLS owns language intelligence.
+    client.server_capabilities.documentFormattingProvider = false
+    client.server_capabilities.documentRangeFormattingProvider = false
   end
 
   local function map(lhs, rhs, desc)
@@ -64,6 +70,47 @@ local function on_attach(event)
   end
 end
 
+-- The local .luarc.json gives the managed Neovim configuration its own
+-- workspace inside the dotfiles repository. Do not add Neovim's runtime
+-- or LuaJIT assumptions to WezTerm, Yazi, or unrelated Lua projects.
+local function configure_neovim_lua(client)
+  local root = client.root_dir
+  local config = vim.uv.fs_realpath(vim.fn.stdpath("config"))
+  if not root or not config or vim.uv.fs_realpath(root) ~= config then
+    return
+  end
+  client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua or {}, {
+    runtime = { version = "LuaJIT" },
+    workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+  })
+end
+
+-- Match the config names handled by mise v2026.11.1's LSP. Restrict
+-- attachment as well as the server's own document filtering so ordinary
+-- TOML buffers do not start an unnecessary second client.
+local function mise_root(bufnr, on_dir)
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    return
+  end
+  local name = vim.fs.basename(path)
+  local stem = name:match("^%.?(.-)%.toml$")
+  if not stem then
+    return
+  end
+  local first = stem:match("^[^.]+")
+  local dir = vim.fs.dirname(path)
+  local parent = vim.fs.basename(dir)
+  local grandparent = vim.fs.basename(vim.fs.dirname(dir))
+  local function is_mise_dir(part)
+    return part == "mise" or part == ".mise"
+  end
+  if first == "mise" or (first == "config" and is_mise_dir(parent))
+    or (parent == "conf.d" and is_mise_dir(grandparent)) then
+    on_dir(dir)
+  end
+end
+
 function M.setup()
   vim.opt.completeopt = { "menu", "menuone", "noselect", "popup" }
   vim.diagnostic.config({
@@ -90,12 +137,23 @@ function M.setup()
   -- Keep the upstream root markers and language IDs, but use the Ubuntu
   -- versioned executable rather than an unrelated clangd on PATH.
   vim.lsp.config("clangd", { cmd = { "clangd-22" } })
+  vim.lsp.config("lua_ls", { on_init = configure_neovim_lua })
+  -- Tombi is the primary TOML server. mise adds task navigation and
+  -- mise-specific diagnostics, not a second formatter/completion source.
+  vim.lsp.config("mise", {
+    root_dir = mise_root,
+    init_options = { formatting = false, hover = false, completion = false },
+  })
 
   -- No global compiler flags, Python interpreter, or project lint rules.
   local servers = {
     clangd = "clangd-22",
     ty = "ty",
     ruff = "ruff",
+    lua_ls = "lua-language-server",
+    stylua = "stylua",
+    tombi = "tombi",
+    marksman = "marksman",
   }
   for name, executable in pairs(servers) do
     if vim.fn.executable(executable) == 1 then
@@ -107,6 +165,12 @@ function M.setup()
           vim.log.levels.WARN)
       end)
     end
+  end
+
+  -- Optional supplement; the four standalone tools above do not depend
+  -- on mise LSP. The repository minimum mise version supports this API.
+  if vim.fn.executable("mise") == 1 then
+    vim.lsp.enable("mise")
   end
 
   require("which-key").add({ { "<leader>c", group = "Code" } })

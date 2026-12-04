@@ -40,6 +40,11 @@ check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headles
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim_lsp.lua" "${tmp}/lsp-fixture"
 
+# Additional servers have their own fixture and process, independent of
+# the C/C++ and Python integration test.
+check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim_lsp_extra.lua" "${tmp}/extra-lsp-fixture"
+
 # Starting before synchronization must work without installing plugins or
 # writing the shared lockfile. Isolate all generated Neovim data.
 check env GIT_ALLOW_PROTOCOL= XDG_DATA_HOME="${tmp}/data" \

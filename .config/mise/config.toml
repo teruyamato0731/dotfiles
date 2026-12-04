@@ -68,6 +68,9 @@ cat = 'bat --paging=never'
 [tools]
 "aqua:BurntSushi/ripgrep" = "16.0.0"
 "aqua:ClementTsang/bottom" = "0.15.0"
+"aqua:JohnnyMorganz/StyLua" = "2.6.0"
+"aqua:LuaLS/lua-language-server" = "3.19.2"
+"aqua:artempyanykh/marksman" = "2026-02-08"
 "aqua:astral-sh/ruff" = "0.17.6"
 "aqua:astral-sh/ty" = "1.0.0"
 "aqua:astral-sh/uv" = "0.13.10"
@@ -85,4 +88,5 @@ cat = 'bat --paging=never'
 "aqua:sharkdp/fd" = "10.5.2"
 "aqua:starship/starship" = "1.27.0"
 "aqua:sxyazi/yazi" = "26.9.1"
+"aqua:tombi-toml/tombi" = "1.11.3"
 "aqua:x-motemen/ghq" = "1.12.0"
