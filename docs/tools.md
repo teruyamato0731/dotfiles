@@ -18,14 +18,16 @@ The main groups installed by this repository are:
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
 | Development tools | mise, uv, edit, Neovim, ty, Ruff, and Starship |
-| Lua, TOML, and Markdown | LuaLS, StyLua, Tombi, and Marksman |
+| Lua, TOML, and Markdown | LuaLS, StyLua, Tombi, and Marksman (APT runtime dependency: libicu78) |
 | Terminal file management | Yazi |
 
 C/C++ development packages are declared in `[bootstrap.packages]` in the
 shared mise configuration and installed through APT during bootstrap. Both
 profiles retain the existing compiler, CMake, GoogleTest, and ccache packages.
 clangd and clang-format select LLVM major version 22; patch releases follow
-Ubuntu's repositories. Existing project-specific compiler, build, and library
+Ubuntu's repositories. Marksman uses the same APT bootstrap mechanism for
+its ICU runtime dependency (`libicu78` on Ubuntu 26.04).
+Existing project-specific compiler, build, and library
 requirements still belong in each project. The `latest` declarations install
 missing packages; ordinary bootstrap does not upgrade every installed package.
 

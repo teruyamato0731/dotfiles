@@ -295,8 +295,10 @@ Tombi. It can still provide task navigation, mise-specific diagnostics and
 code actions; some diagnostics may overlap. If mise is not on PATH, Tombi
 still works. See the [mise LSP documentation](https://mise.jdx.dev/ide-integration.html#language-server).
 
-Marksman provides Markdown navigation and link assistance. Markdown
-formatting is deliberately not configured. Bash, YAML and JSON language
+Marksman provides Markdown navigation and link assistance. Its self-contained
+.NET binary requires ICU for globalization; Ubuntu 26.04 provides this via
+`libicu78` in mise `[bootstrap.packages]`. No separate .NET SDK or runtime
+installation is needed. Markdown formatting is deliberately not configured. Bash, YAML and JSON language
 servers are deferred; no Node.js, npm dependencies or additional editor
 plugins are introduced here.
 

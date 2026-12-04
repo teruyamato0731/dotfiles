@@ -16,6 +16,8 @@ not_found_auto_install = false
 "apt:ccache" = "latest"
 "apt:clangd-22" = "latest"
 "apt:clang-format-22" = "latest"
+# Marksman (.NET globalization runtime dependency on Ubuntu 26.04)
+"apt:libicu78" = "latest"
 
 [bootstrap.repos]
 "~/.local/share/zsh/plugins/fzf-tab" = { url = "https://github.com/Aloxaf/fzf-tab.git", ref = "24105b15714bfec37989ed5c5b6e60f572253019" }

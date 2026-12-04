@@ -41,9 +41,18 @@ check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headles
   -l "${repo}/script/check_nvim_lsp.lua" "${tmp}/lsp-fixture"
 
 # Additional servers have their own fixture and process, independent of
-# the C/C++ and Python integration test.
-check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
-  -l "${repo}/script/check_nvim_lsp_extra.lua" "${tmp}/extra-lsp-fixture"
+# the C/C++ and Python integration test. Keep the LSP log isolated so a
+# server crash can be diagnosed without printing the user's existing log.
+if ! check env GIT_ALLOW_PROTOCOL= XDG_STATE_HOME="${tmp}/extra-lsp-state" \
+  "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim_lsp_extra.lua" "${tmp}/extra-lsp-fixture"; then
+  log="${tmp}/extra-lsp-state/nvim/lsp.log"
+  if [[ -f "${log}" ]]; then
+    printf '\nAdditional LSP server log (last 100 lines):\n' >&2
+    tail -n 100 -- "${log}" >&2
+  fi
+  exit 1
+fi
 
 # Starting before synchronization must work without installing plugins or
 # writing the shared lockfile. Isolate all generated Neovim data.
