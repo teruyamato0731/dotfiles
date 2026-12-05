@@ -16,6 +16,10 @@ assert(vim.fn.maparg("<C-s>", "n", false, true).desc == "Write file",
   "Normal Ctrl-S must save the file")
 assert(vim.fn.maparg("<Space>w", "n") ~= "")
 assert(vim.fn.maparg("<Space>?", "n") ~= "")
+assert(vim.fn.maparg("<Space>y", "n") == '"+y')
+assert(vim.fn.maparg("<Space>y", "x") == '"+y')
+assert(vim.fn.maparg("<Space>Y", "n") == '"+yy')
+assert(vim.fn.maparg("<Space>tt", "n") ~= "")
 
 if missing then
   for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do

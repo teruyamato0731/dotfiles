@@ -35,3 +35,5 @@ wk.setup({
 vim.keymap.set("n", "<leader>?", function()
   wk.show()
 end, { desc = "Show keybindings" })
+
+wk.add({ { "<leader>t", group = "Terminal" } })

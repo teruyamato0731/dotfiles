@@ -81,6 +81,9 @@ mappings. WhichKey also provides help for built-in operators and motions.
 | Key (Normal mode) | Action |
 | --- | --- |
 | Space, w | Save |
+| Space, y + motion / Space, y, y | Yank to system clipboard |
+| Space, Y | Yank current line to system clipboard |
+| Space, t, t | Open terminal split at project root |
 | Ctrl-S | Save (terminal must pass Ctrl-S through) |
 | Space, ? | Show keybindings (plain map listing without WhichKey) |
 | Space, f, f | Find project files |
@@ -126,7 +129,23 @@ windows rather than representing a single file.
 | Close split | `Ctrl-W` then `c` |
 | Search within file | `/pattern` |
 | Problem list | `:copen`, `:lopen` (Quickfix / Location List) |
-| Terminal | `:terminal`; `Ctrl-\\ Ctrl-N` returns to Normal mode |
+| Terminal | `:terminal` or Space, t, t; `Ctrl-\\ Ctrl-N` returns to Normal mode |
+
+### Terminal and external CLI tools
+
+Space, t, t opens a bottom split with a native terminal at the current
+file's nearest Git root (or the current working directory if no Git root
+is found). Only the terminal window's working directory is changed.
+Run the usual CLI commands in that shell. Use Ctrl-\\ then Ctrl-N to
+return to Normal mode, Ctrl-W then h/j/k/l to switch windows, and
+`exit` to end the shell. Terminal-mode Esc is not remapped.
+
+WezTerm remains the preferred place to run long-lived shells, Codex,
+Yazi and lazygit in separate panes or tabs, including in Dev Containers.
+Use the existing Alt-H/J/K/L, Alt-Enter, Alt-Shift-Enter and Ctrl-Shift-G
+bindings. Oil and the Git picker remain available inside Neovim.
+No terminal, file manager or lazygit plugin is added; existing shell
+integrations and EDITOR/VISUAL remain unchanged.
 
 ### Project search
 
@@ -361,11 +380,35 @@ highlighting, and split direction are configured in
 <code>lua/config/options.lua</code>.
 
 The unnamed register is not redirected to the OS clipboard. Use `y` and
-`p` for internal editing, and `"+y` or `"+p` when the native clipboard
-provider is available. Use the terminal paste shortcut in remote
-environments; clipboard provider selection and OSC 52 refinements are
-planned for a later stage. `:checkhealth vim.provider` can diagnose
-available providers.
+`p` for internal editing. To copy explicitly to the system clipboard:
+
+- Normal mode: Space, y followed by a motion (for example `iw`), or
+  Space, y, y for a line. Space, Y also copies a line.
+- Visual mode: select text and press Space, y.
+- The native `"+y` and `"+yy` commands remain available.
+
+Nvim normally discovers its clipboard provider (Wayland/X11 tools when
+installed, or terminal OSC 52 when detected). In a WezTerm session
+(`TERM_PROGRAM=WezTerm`) without a display clipboard tool, outside tmux
+or screen, the config explicitly selects the bundled OSC 52 copy
+functions. This also covers the existing WezTerm Docker tabs, which
+already pass TERM_PROGRAM. No clipboard sockets or helper packages
+are required. Existing explicit `g:clipboard` overrides are respected.
+
+WezTerm ignores OSC 52 clipboard read requests. The copy-only provider
+warns and returns no data on an explicit clipboard read, instead of
+waiting for a response or pretending that cached text is the system
+clipboard. Use Ctrl-Shift-V in WezTerm to paste (Insert mode is useful
+for text insertion); use `p` to paste the internal register. When a
+native GUI provider is available, `"+p` works as usual. Other terminals
+and SSH sessions without a known TERM_PROGRAM retain Nvim's native
+provider detection; remote clipboard writes depend on terminal support
+and policy. Terminal multiplexers may require their own configuration.
+
+Use `:checkhealth vim.provider` to inspect the active provider. See
+[`clipboard-osc52`](https://neovim.io/doc/user/provider.html#clipboard-osc52)
+and [WezTerm escape sequences](https://wezterm.org/escape-sequences.html)
+for details. Actual host clipboard behavior needs an interactive test.
 
 ## Plugin management
 

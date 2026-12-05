@@ -29,6 +29,11 @@ check() {
   fi
 }
 
+# Exercise clipboard selection with stubbed OSC 52 writes and an actual
+# native terminal job, without accessing the desktop clipboard.
+check "${nvim}" --headless -u NONE -i NONE \
+  -l "${repo}/script/check_nvim_integration.lua" "${config}" "${tmp}/integration fixture"
+
 # A synchronized install must not fetch Git objects or parser archives.
 # Intercept curl only for sync/parser checks, not LSP schema fetching.
 mkdir -p "${tmp}/no-download"

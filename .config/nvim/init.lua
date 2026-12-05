@@ -1,4 +1,5 @@
 require("config.options")
+require("config.clipboard").setup()
 require("config.keymaps")
 
 -- vim.pack can install missing plugins on its very first call. Only enter
