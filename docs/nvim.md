@@ -4,9 +4,10 @@ Neovim is an optional editor for both the `dev` and `host` profiles. It is
 installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
 `vim.pack` package manager rather than a distribution. It provides editing
-fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
-a lualine statusline, Treesitter highlighting, and native LSP/completion for C, C++, Python, and TOML.
-Other languages will be introduced separately.
+fundamentals, fuzzy search, file management, Git signs, a statusline,
+Tree-sitter highlighting, and native LSP/completion for C, C++, Python,
+and TOML. The initial configuration is intentionally limited; add
+language tooling or plugins only when actual use exposes a need.
 
 ## Installation
 
@@ -19,11 +20,26 @@ Use the normal installer in a fresh or existing dotfiles environment:
 ```
 
 The installer links <code>~/.config/nvim</code> to the repository and runs
-`nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise. Plugins are pinned by exact commits in
-`nvim-pack-lock.json` (release tags for WhichKey, Oil, Gitsigns, and
-nvim-lspconfig; commit
-pins for fzf-lua and lualine). The existing mise-managed fzf, fd, rg and
-bat tools are reused. No separate plugin manager or Nerd Font is required.
+`nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise. All seven
+plugins are locked to exact commits in `nvim-pack-lock.json`. The
+existing mise-managed fzf, fd, rg and bat tools are reused. No separate
+plugin manager or Nerd Font is required.
+
+### Updating an existing installation
+
+After pulling dotfiles changes, close other Neovim instances before
+synchronizing tools, plugins or parsers:
+
+```bash
+mise -C "$HOME" install
+mise -C "$HOME" run nvim:sync
+bash ~/dotfiles/script/check_nvim.sh
+```
+
+If the update introduces APT packages, also run
+`mise -C "$HOME" bootstrap packages apply --manager apt --yes` before
+installing tools. For Lua configuration or documentation-only changes,
+tool installation and synchronization are not necessary.
 
 If you already have a Neovim configuration (including a symlink), move or
 back it up yourself before installation. The installer refuses to replace
@@ -44,6 +60,34 @@ nvim README.md
 Start with the project-specific mise environment active in the shell.
 `EDITOR` and `VISUAL` remain `edit`; Git, lazygit, and yazi editor settings
 are unchanged. VS Code can be used alongside Neovim.
+
+## Supported languages and plugins
+
+| Language | Highlighting | LSP | Manual formatter |
+| --- | --- | --- | --- |
+| C/C++ | Tree-sitter | clangd-22 | clangd |
+| Python | Tree-sitter | ty, Ruff | Ruff |
+| TOML | Tree-sitter | Tombi (+ mise for mise configs) | Tombi |
+| Lua, Markdown | Bundled Tree-sitter | — | — |
+| Bash, YAML, JSON, KDL | Tree-sitter | — | — |
+| Other filetypes | Native runtime support | — | — |
+
+| Plugin | Responsibility |
+| --- | --- |
+| which-key.nvim | Discover keybindings |
+| fzf-lua | File, text, buffer and Git-status pickers |
+| oil.nvim | Directory editing |
+| gitsigns.nvim | Git changes and hunk operations |
+| lualine.nvim | Statusline |
+| nvim-lspconfig | Configuration data for native LSP |
+| nvim-treesitter | Locked parser and query installation |
+
+The plugin and tool versions are defined in the package specs, lockfile
+and mise configuration, not in a separate version list. Completion,
+clipboard provider discovery, terminal, indentation and folding use
+native features. Language servers for Lua, Markdown, Bash, YAML and JSON,
+third-party completion engines and additional terminal integrations are
+not part of the initial setup.
 
 ## Getting started
 
@@ -224,15 +268,7 @@ nvim-lspconfig v2.13.0 supplies configuration data only. Neovim uses
 engine. Only available servers are enabled, and they start for matching
 buffers rather than at every editor startup.
 
-After updating existing dotfiles, install the new tools and sync plugins:
-
-```bash
-mise -C "$HOME" bootstrap packages apply --manager apt --yes
-mise -C "$HOME" install
-mise -C "$HOME" run nvim:sync
-```
-
-The full installer still performs these operations for fresh environments.
+Use the installation/update instructions above to install these tools.
 
 ### C and C++
 
@@ -305,9 +341,8 @@ tombi lint path/to/file.toml
 tombi format --check path/to/file.toml
 ```
 
-No new global formatting or lint policy is imposed. Lua, Markdown, Bash,
-YAML and JSON language servers are deferred. No new system packages,
-Node.js runtime, or Neovim plugins are required by this change.
+No global formatting or lint policy is imposed. Tombi and mise LSP
+require no additional language-specific system packages or Node.js.
 
 ### Completion and editing
 
@@ -346,21 +381,17 @@ C, C++, Python, Bash, TOML, YAML, JSON and KDL. Lua and Markdown use the
 Neovim-bundled parsers. JSONC and zsh retain normal syntax highlighting.
 No extra language servers, Node.js or APT packages are introduced.
 
-After pulling changes, close other Neovim instances and run:
-
-```bash
-mise -C "$HOME" install
-mise -C "$HOME" run nvim:sync
-```
-
-Bootstrap also runs the same synchronization task. Parser binaries and
+The installation/update instructions above synchronize these parsers
+during bootstrap or an explicit `nvim:sync`. Parser binaries and
 queries are installed in `stdpath("data")/dotfiles-treesitter`, separate
 from ordinary user parser installations. Their source revisions are
 defined by the locked plugin. Sync repairs missing/stale parsers and
 queries; normal startup never downloads or builds them. If the set is
 incomplete, the managed parser path is not activated and native
-highlighting remains available. Use `:checkhealth nvim-treesitter`,
-`:InspectTree` and `:Inspect` to investigate highlighting. Do not use
+highlighting remains available. Use `:checkhealth vim.treesitter`,
+`:InspectTree` and `:Inspect` to investigate highlighting. The plugin
+also provides `:checkhealth nvim-treesitter` when loaded; if this check is
+unavailable, check the startup messages and synchronization first. Do not use
 `:TSInstall` / `:TSUpdate` to change the managed set; use the sync task
 instead. Revisions, not byte-identical compiler output, are reproducible.
 
@@ -440,32 +471,70 @@ mise run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ```
 
-The check verifies parser loading, highlighting queries, mise injections,
-and no curl downloads during synchronized parser checks, plus managed
-config, keymaps, plugin revisions, lock
-stability, the default editor, startup without plugins or Git transport,
-plugin setup and keymaps, and a disposable Git repository for Gitsigns
-attachment, root discovery, and Oil buffer checks. A separate LSP test checks real server attachment,
-completion mappings, manual formatting, no format on save, and diagnostic
-publication. A separate TOML test covers Tombi attachment, diagnostics,
-manual formatting, no format-on-save, and supplemental mise capabilities.
-The interactive fzf
-picker and file mutations are not exercised by the headless test. CI
-runs it in both profiles. If a startup error appears,
-`nvim --clean` starts without the managed configuration. Use
-`:messages`, `:checkhealth`, and `:help vim.pack` to investigate.
-If package synchronization fails, check Git/network access and the
-checkout paths indicated in the error. Do not delete another configuration
-or plugin checkout to fix an error without backing it up first.
+The automated suite runs in both profiles and covers locked and fallback
+startup, plugin synchronization and lock stability, keymaps and options,
+Git root discovery, Gitsigns and Oil, parser loading and mise injections,
+real C/C++/Python/TOML server attachment, diagnostics, manual formatting
+and absence of format-on-save. The project terminal test verifies its
+child shell's cwd and restoration of the original window. Git/curl guards
+check synchronized operations without those downloads; they are not
+full network isolation.
 
-For a rough startup timing comparison:
+For interactive verification on the host and in a Dev Container, try:
+
+- Space, f, f / Space, f, g to find files and text, and Space, e to browse.
+- Open a project source file, try completion, definition jumps, diagnostics
+  and manual formatting; inspect clients with `:checkhealth vim.lsp`.
+- Open a mise config and inspect embedded syntax with `:InspectTree`.
+- Copy a non-sensitive selection with Space, y and paste into a host
+  application; use Ctrl-Shift-V to paste into Neovim.
+- Optionally open Space, t, t, run `pwd` and exit. Prefer WezTerm panes
+  when a separate terminal is sufficient.
+
+CI cannot verify actual desktop clipboard transfers, terminal key delivery,
+interactive picker behavior or file mutations. Use disposable files for
+manual editing tests.
+
+| Symptom | First check |
+| --- | --- |
+| Startup warning or error | `:messages`, `:checkhealth`, `nvim --clean` |
+| Missing plugins or parsers | Close Neovim; run `mise run nvim:sync` |
+| LSP not attached | `:set filetype?`, `:checkhealth vim.lsp`, project environment |
+| Syntax highlighting | `:checkhealth vim.treesitter`, `:InspectTree` |
+| Clipboard unavailable | `:checkhealth vim.provider`, terminal paste |
+| Keybinding not received | `:verbose map`, terminal or plugin-local mappings |
+
+If synchronization fails, inspect the reported paths and Git/network
+access. Do not delete another configuration or plugin checkout without
+backing it up first.
+
+### Performance checks (optional)
+
+Measure the configured editor against a clean instance on the same
+machine, using the same shell and working directory. These commands
+create fresh logs without overwriting existing files:
 
 ```bash
-nvim --clean --headless --startuptime /tmp/nvim-clean.log +qall
-nvim --headless --startuptime /tmp/nvim-configured.log +qall
+logs="$(mktemp -d)"
+nvim --clean --headless --startuptime "$logs/clean.log" +qall
+nvim --headless --startuptime "$logs/configured.log" +qall
+tail -n 5 "$logs/clean.log" "$logs/configured.log"
 ```
 
-The logs contain startup timing only; they do not measure LSP or plugin
-installation time. The same configuration is used inside Dev Containers,
-where Neovim uses the existing XDG cache and state directories and does
-not require a GUI.
+For peak resident memory and process elapsed time, if GNU time is already
+installed:
+
+```bash
+/usr/bin/time -f 'elapsed=%e s, peak RSS=%M KiB' nvim --clean --headless +qall
+/usr/bin/time -f 'elapsed=%e s, peak RSS=%M KiB' nvim --headless +qall
+```
+
+Repeat measurements and compare typical results rather than a single
+cold start. These are empty-editor headless checks, not interactive
+latency measurements or the total memory of Neovim plus LSP subprocesses.
+Evaluate real project workloads separately. Do not impose a CI performance
+threshold based on one runner or install additional tools just for this
+comparison.
+
+The same configuration is used inside Dev Containers and does not
+require a GUI.
