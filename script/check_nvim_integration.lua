@@ -104,18 +104,30 @@ vim.api.nvim_set_current_win(terminal_win)
 assert(vim.fn.getcwd() == root, "Terminal cwd not restored on window switch")
 local job = assert(vim.b[terminal_buf].terminal_job_id)
 assert(job > 0)
-vim.fn.chansend(job, "pwd\n")
+-- Verify the actual shell, not its rendered terminal screen. Long
+-- paths can wrap, and headless terminal redraws are asynchronous.
+-- Use an absolute fixture path and quote it for the interactive shell.
+local report = vim.fs.joinpath(fixture, "shell cwd.txt")
+local staged = report .. ".tmp"
+local command = "pwd -P > " .. vim.fn.shellescape(staged)
+  .. " && mv -- " .. vim.fn.shellescape(staged) .. " " .. vim.fn.shellescape(report)
+assert(vim.fn.chansend(job, command .. "\r") > 0, "Failed to send terminal command")
 assert(vim.wait(5000, function()
-  for _, line in ipairs(vim.api.nvim_buf_get_lines(terminal_buf, 0, -1, false)) do
-    if vim.trim(line) == root then
-      return true
-    end
-  end
-  return false
-end, 20), "Terminal shell did not report project cwd")
-vim.fn.jobstop(job)
-vim.fn.jobwait({ job }, 1000)
-vim.api.nvim_win_close(terminal_win, true)
+  return vim.uv.fs_stat(report) ~= nil
+end, 20), "Terminal shell did not write cwd report; terminal output: "
+  .. vim.inspect(vim.api.nvim_buf_get_lines(terminal_buf, 0, -1, false)))
+local actual = vim.fn.readfile(report)
+local expected = assert(vim.uv.fs_realpath(root))
+assert(vim.deep_equal(actual, { expected }),
+  "Terminal shell cwd mismatch: expected " .. expected .. ", got " .. vim.inspect(actual))
+
+-- Cleanly exit the shell. Some native terminal configurations close
+-- the window on exit; otherwise close it explicitly.
+assert(vim.fn.chansend(job, "exit\r") > 0, "Failed to send shell exit")
+assert(vim.fn.jobwait({ job }, 5000)[1] == 0, "Terminal shell did not exit successfully")
+if vim.api.nvim_win_is_valid(terminal_win) then
+  vim.api.nvim_win_close(terminal_win, true)
+end
 assert(vim.api.nvim_get_current_win() == original_win, "Original file window not restored")
 assert(vim.fn.getcwd() == original_cwd, "Original cwd not restored after closing terminal")
 assert(vim.v.errmsg == "", vim.v.errmsg)
