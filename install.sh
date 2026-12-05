@@ -125,7 +125,7 @@ post_instructions() {
 
   # Require a portable home-relative path for shared Git configurations.
   if ! git config --global --get-all include.path |
-    grep -Fx -- '~/.gitconfig.custom' >/dev/null; then
+    grep -Fx -- \~/.gitconfig.custom >/dev/null; then
     echo "Please run the following command to include the custom git configuration:"
     printf "  git config --global --add include.path '~/.gitconfig.custom'\n"
   fi
