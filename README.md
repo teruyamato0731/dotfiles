@@ -28,12 +28,6 @@ sudo apt-get install -y git
 
 </details>
 
-Before installation, review and back up any existing configurations you
-want to keep. The installer creates configuration symlinks and delegates
-the declared `[dotfiles]` entries to mise's standard conflict handling;
-existing symlinks may be repointed. See
-[mise dotfiles](https://mise.jdx.dev/dotfiles.html) for details.
-
 Clone this repository and run the installation script:
 
 ```bash

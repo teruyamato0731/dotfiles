@@ -41,11 +41,6 @@ If the update introduces APT packages, also run
 installing tools. For Lua configuration or documentation-only changes,
 tool installation and synchronization are not necessary.
 
-As with other managed dotfiles, review and back up any existing Neovim
-configuration before installation. Its configuration symlink is managed
-by mise, with no Neovim-specific conflict check in the installer.
-See the [installation notes](../README.md#installation).
-
 If the native package directory
 <code>~/.local/share/nvim/site/pack/core/opt</code> (or its XDG equivalent)
 contains unrelated plugins, preserve them outside that directory before
