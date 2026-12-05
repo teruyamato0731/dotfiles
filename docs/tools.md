@@ -17,7 +17,7 @@ The main groups installed by this repository are:
 | C/C++ development (APT via mise bootstrap) | build-essential, cmake, libgtest-dev, ccache, clangd-22, and clang-format-22 |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, Neovim, ty, Ruff, and Starship |
+| Development tools | mise, uv, edit, Neovim, ty, Ruff, Tombi, and Starship |
 | Terminal file management | Yazi |
 
 C/C++ development packages are declared in `[bootstrap.packages]` in the
@@ -40,6 +40,11 @@ clang-format-22 --version
 Versions of mise-managed tools are pinned in the mise configuration. Use <code>mise ls</code> to
 inspect the active versions and <code>mise which COMMAND</code> to locate the
 binary selected by mise.
+
+Tombi is also available as a standalone TOML development tool:
+`tombi lint file.toml` and `tombi format --check file.toml`.
+Its version is pinned through aqua. Project-specific formatting and lint
+configuration remains project-owned; see [Neovim](nvim.md) for LSP usage.
 
 ## Shell aliases
 

@@ -6,6 +6,7 @@ local formatters = {
   c = "clangd",
   cpp = "clangd",
   python = "ruff",
+  toml = "tombi",
 }
 
 function M.format(bufnr)
@@ -64,6 +65,32 @@ local function on_attach(event)
   end
 end
 
+-- Match the config names handled by mise v2026.11.1's LSP. Restrict
+-- attachment as well as the server's own document filtering so ordinary
+-- TOML buffers do not start an unnecessary second client.
+local function mise_root(bufnr, on_dir)
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    return
+  end
+  local name = vim.fs.basename(path)
+  local stem = name:match("^%.?(.-)%.toml$")
+  if not stem then
+    return
+  end
+  local first = stem:match("^[^.]+")
+  local dir = vim.fs.dirname(path)
+  local parent = vim.fs.basename(dir)
+  local grandparent = vim.fs.basename(vim.fs.dirname(dir))
+  local function is_mise_dir(part)
+    return part == "mise" or part == ".mise"
+  end
+  if first == "mise" or (first == "config" and is_mise_dir(parent))
+    or (parent == "conf.d" and is_mise_dir(grandparent)) then
+    on_dir(dir)
+  end
+end
+
 function M.setup()
   vim.opt.completeopt = { "menu", "menuone", "noselect", "popup" }
   vim.diagnostic.config({
@@ -90,12 +117,19 @@ function M.setup()
   -- Keep the upstream root markers and language IDs, but use the Ubuntu
   -- versioned executable rather than an unrelated clangd on PATH.
   vim.lsp.config("clangd", { cmd = { "clangd-22" } })
+  -- Tombi is the primary TOML server. mise adds task navigation and
+  -- mise-specific diagnostics, not a second formatter/completion source.
+  vim.lsp.config("mise", {
+    root_dir = mise_root,
+    init_options = { formatting = false, hover = false, completion = false },
+  })
 
   -- No global compiler flags, Python interpreter, or project lint rules.
   local servers = {
     clangd = "clangd-22",
     ty = "ty",
     ruff = "ruff",
+    tombi = "tombi",
   }
   for name, executable in pairs(servers) do
     if vim.fn.executable(executable) == 1 then
@@ -107,6 +141,12 @@ function M.setup()
           vim.log.levels.WARN)
       end)
     end
+  end
+
+  -- Optional supplement; Tombi does not depend on mise LSP.
+  -- The repository minimum mise version supports this API.
+  if vim.fn.executable("mise") == 1 then
+    vim.lsp.enable("mise")
   end
 
   require("which-key").add({ { "<leader>c", group = "Code" } })

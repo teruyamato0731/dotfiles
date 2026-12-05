@@ -5,7 +5,7 @@ installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
 `vim.pack` package manager rather than a distribution. It provides editing
 fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
-a lualine statusline, and native LSP/completion for C, C++, and Python.
+a lualine statusline, and native LSP/completion for C, C++, Python, and TOML.
 Other languages will be introduced separately.
 
 ## Installation
@@ -177,7 +177,8 @@ operations, continue using lazygit, Git CLI, or VS Code.
 Lualine shows mode, branch, diff counts, diagnostics (when available),
 relative file path, encoding, file format/type, and cursor location in
 a shared statusline. It follows Neovim's stock colorscheme and does not
-require a Nerd Font. No automatic blame or LSP is enabled.
+require a Nerd Font. Automatic blame is disabled; language servers start
+only for matching buffers.
 
 The existing shell tools remain useful: run `gcd` and then `nvim .`, or
 use `rgf`, `yazi`, and `lazygit` in separate WezTerm panes.
@@ -261,6 +262,34 @@ Python hover and completion come from ty; Ruff owns formatting
 and import organization. Both may report diagnostics (some overlap is
 possible). No global ty or Ruff rule overrides are set.
 
+## TOML development
+
+Tombi 1.11.3 is installed via aqua in both profiles. It provides TOML
+completion, diagnostics, schema support and formatting. Project-specific
+settings belong in `tombi.toml` or other supported project configuration.
+Tombi can fetch remote schema catalogs; use project-local schemas or
+`[schema]` with `enabled = false` when appropriate for an offline project.
+The integration test uses a fixture with schema validation disabled.
+
+The existing mise executable provides a supplemental LSP (`mise lsp`).
+It attaches only to mise config filenames, including profile configs in
+a `mise/` or `.mise/` directory and their `conf.d/` files. Completion,
+hover and formatting are disabled on this client to avoid competing with
+Tombi. Task navigation, mise-specific diagnostics and code actions remain
+available; some diagnostic overlap is possible. If mise is not on PATH,
+Tombi still works. See the [mise LSP documentation](https://mise.jdx.dev/ide-integration.html#language-server).
+
+Tombi is also available independently of Neovim:
+
+```bash
+tombi lint path/to/file.toml
+tombi format --check path/to/file.toml
+```
+
+No new global formatting or lint policy is imposed. Lua, Markdown, Bash,
+YAML and JSON language servers are deferred. No new system packages,
+Node.js runtime, or Neovim plugins are required by this change.
+
 ### Completion and editing
 
 In Insert mode, completion triggers on server-provided trigger characters
@@ -279,7 +308,8 @@ to navigate or Space, c, d to inspect the current line. The statusline
 shows diagnostic counts.
 
 Format explicitly with Space, c, f. Only the designated formatter is used
-(clangd for C/C++, Ruff for Python). Formatting changes the buffer, not
+(clangd for C/C++, Ruff for Python, Tombi for TOML).
+Formatting changes the buffer, not
 the file on disk until you save. There is no format-on-save, automatic
 import sorting or automatic code action. The existing project's formatting
 and lint commands remain useful independently.
@@ -353,7 +383,9 @@ stability, the default editor, startup without plugins or Git transport,
 plugin setup and keymaps, and a disposable Git repository for Gitsigns
 attachment, root discovery, and Oil buffer checks. A separate LSP test checks real server attachment,
 completion mappings, manual formatting, no format on save, and diagnostic
-publication. The interactive fzf
+publication. A separate TOML test covers Tombi attachment, diagnostics,
+manual formatting, no format-on-save, and supplemental mise capabilities.
+The interactive fzf
 picker and file mutations are not exercised by the headless test. CI
 runs it in both profiles. If a startup error appears,
 `nvim --clean` starts without the managed configuration. Use
