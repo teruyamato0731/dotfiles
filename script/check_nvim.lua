@@ -4,6 +4,7 @@ assert(vim.v.errmsg == "", vim.v.errmsg)
 assert(vim.g.mapleader == " ")
 assert(vim.o.number and vim.o.relativenumber and vim.o.undofile)
 assert(vim.o.mouse == "a" and vim.o.clipboard == "")
+assert(vim.g.clipboard == nil, "Clipboard provider must use native discovery")
 assert(vim.fn.maparg("<C-p>", "n") == "", "Ctrl-P must remain native")
 -- Nvim 0.12 installs its signature-help mapping even without an LSP client.
 -- Preserve it in Insert and Select mode; only Normal Ctrl-S is customized.
@@ -16,6 +17,10 @@ assert(vim.fn.maparg("<C-s>", "n", false, true).desc == "Write file",
   "Normal Ctrl-S must save the file")
 assert(vim.fn.maparg("<Space>w", "n") ~= "")
 assert(vim.fn.maparg("<Space>?", "n") ~= "")
+assert(vim.fn.maparg("<Space>y", "n") == '"+y')
+assert(vim.fn.maparg("<Space>y", "x") == '"+y')
+assert(vim.fn.maparg("<Space>Y", "n") == '"+yy')
+assert(vim.fn.maparg("<Space>tt", "n") ~= "")
 
 if missing then
   for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do

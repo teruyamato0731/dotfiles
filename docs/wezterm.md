@@ -84,6 +84,18 @@ to lazygit; if no VS Code session is found, the container shell starts normally.
 The host user must be able to run Docker commands. A stopped container is
 removed from the selector; start it before using <code>Ctrl-Shift-D</code>.
 
+## Neovim clipboard and terminals
+
+Neovim's Space, y (with a motion or Visual selection) and Space, Y
+explicitly copy to the system clipboard when its native provider is
+available. Provider selection is left to Neovim, including in Docker
+panes. Use Ctrl-Shift-V to paste from the desktop. No additional
+clipboard configuration or WezTerm keybindings are required.
+
+Space, t, t opens a project-root shell inside Neovim for quick commands.
+Use WezTerm's existing panes and tabs for persistent shells, Yazi,
+lazygit and other CLI workflows. See [Neovim](nvim.md).
+
 ## File hyperlinks
 
 Click a recognized source path to open it in VS Code using the host `code`
