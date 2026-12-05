@@ -20,6 +20,11 @@
       "src": "https://github.com/neovim/nvim-lspconfig",
       "version": "'v2.13.0'"
     },
+    "nvim-treesitter": {
+      "rev": "52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b",
+      "src": "https://github.com/nvim-treesitter/nvim-treesitter",
+      "version": "'52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b'"
+    },
     "oil.nvim": {
       "rev": "17c0a8faaf48298a0c0cfb0d757c0eaee4ff7a32",
       "src": "https://github.com/stevearc/oil.nvim",

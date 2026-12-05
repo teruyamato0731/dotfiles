@@ -9,5 +9,6 @@ if require("config.packages").load() then
   require("plugins.oil")
   require("plugins.gitsigns")
   require("plugins.lualine")
+  require("config.treesitter").setup()
   require("config.lsp").setup()
 end

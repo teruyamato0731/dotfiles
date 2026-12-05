@@ -65,29 +65,11 @@ local function on_attach(event)
   end
 end
 
--- Match the config names handled by mise v2026.11.1's LSP. Restrict
--- attachment as well as the server's own document filtering so ordinary
--- TOML buffers do not start an unnecessary second client.
+-- Use the same filename recognition as the Treesitter injection predicate.
 local function mise_root(bufnr, on_dir)
   local path = vim.api.nvim_buf_get_name(bufnr)
-  if path == "" then
-    return
-  end
-  local name = vim.fs.basename(path)
-  local stem = name:match("^%.?(.-)%.toml$")
-  if not stem then
-    return
-  end
-  local first = stem:match("^[^.]+")
-  local dir = vim.fs.dirname(path)
-  local parent = vim.fs.basename(dir)
-  local grandparent = vim.fs.basename(vim.fs.dirname(dir))
-  local function is_mise_dir(part)
-    return part == "mise" or part == ".mise"
-  end
-  if first == "mise" or (first == "config" and is_mise_dir(parent))
-    or (parent == "conf.d" and is_mise_dir(grandparent)) then
-    on_dir(dir)
+  if require("config.mise").is_config(path) then
+    on_dir(vim.fs.dirname(path))
   end
 end
 

@@ -17,7 +17,7 @@ The main groups installed by this repository are:
 | C/C++ development (APT via mise bootstrap) | build-essential, cmake, libgtest-dev, ccache, clangd-22, and clang-format-22 |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, Neovim, ty, Ruff, Tombi, and Starship |
+| Development tools | mise, uv, edit, Neovim, ty, Ruff, Tombi, Tree-sitter CLI, and Starship |
 | Terminal file management | Yazi |
 
 C/C++ development packages are declared in `[bootstrap.packages]` in the

@@ -31,6 +31,11 @@ M.specs = {
     src = "https://github.com/neovim/nvim-lspconfig",
     version = "v2.13.0",
   },
+  {
+    name = "nvim-treesitter",
+    src = "https://github.com/nvim-treesitter/nvim-treesitter",
+    version = "52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b",
+  },
 }
 
 local function lock_path()
