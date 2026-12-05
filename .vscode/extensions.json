@@ -1,5 +1,6 @@
 {
   "recommendations": [
+    "tombi-toml.tombi",
     "ms-vscode-remote.remote-containers"
   ]
 }

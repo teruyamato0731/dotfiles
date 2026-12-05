@@ -58,12 +58,12 @@ FZF_CTRL_T_OPTS = "--preview 'bat -n --color=always {} 2> /dev/null || eza --tre
 FZF_ALT_C_OPTS = "--preview 'eza --tree --level=2 --icons --color=always {}'"
 
 [shell_alias]
-ls = 'eza --group-directories-first --icons'
-ll = 'ls -l --git'
-la = 'ls -la --git'
-lt = 'ls -l --tree --git'
-grep = 'grep --color=auto'
-cat = 'bat --paging=never'
+ls = "eza --group-directories-first --icons"
+ll = "ls -l --git"
+la = "ls -la --git"
+lt = "ls -l --tree --git"
+grep = "grep --color=auto"
+cat = "bat --paging=never"
 
 [tools]
 "aqua:BurntSushi/ripgrep" = "16.0.0"
