@@ -16,8 +16,6 @@ not_found_auto_install = false
 "apt:ccache" = "latest"
 "apt:clangd-22" = "latest"
 "apt:clang-format-22" = "latest"
-# Marksman (.NET globalization runtime dependency on Ubuntu 26.04)
-"apt:libicu78" = "latest"
 
 [bootstrap.repos]
 "~/.local/share/zsh/plugins/fzf-tab" = { url = "https://github.com/Aloxaf/fzf-tab.git", ref = "24105b15714bfec37989ed5c5b6e60f572253019" }
@@ -70,9 +68,6 @@ cat = 'bat --paging=never'
 [tools]
 "aqua:BurntSushi/ripgrep" = "16.0.0"
 "aqua:ClementTsang/bottom" = "0.15.0"
-"aqua:JohnnyMorganz/StyLua" = "2.6.0"
-"aqua:LuaLS/lua-language-server" = "3.19.2"
-"aqua:artempyanykh/marksman" = "2026-02-08"
 "aqua:astral-sh/ruff" = "0.17.6"
 "aqua:astral-sh/ty" = "1.0.0"
 "aqua:astral-sh/uv" = "0.13.10"

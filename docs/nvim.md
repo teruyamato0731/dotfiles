@@ -5,8 +5,7 @@ installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
 `vim.pack` package manager rather than a distribution. It provides editing
 fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
-a lualine statusline, and native LSP/completion for C, C++, Python, Lua,
-TOML, and Markdown.
+a lualine statusline, and native LSP/completion for C, C++, Python, and TOML.
 Other languages will be introduced separately.
 
 ## Installation
@@ -263,55 +262,33 @@ Python hover and completion come from ty; Ruff owns formatting
 and import organization. Both may report diagnostics (some overlap is
 possible). No global ty or Ruff rule overrides are set.
 
-## Lua, TOML, and Markdown development
+## TOML development
 
-The shared mise configuration also installs four standalone tools via aqua:
+Tombi 1.11.3 is installed via aqua in both profiles. It provides TOML
+completion, diagnostics, schema support and formatting. Project-specific
+settings belong in `tombi.toml` or other supported project configuration.
+Tombi can fetch remote schema catalogs; use project-local schemas or
+`[schema]` with `enabled = false` when appropriate for an offline project.
+The integration test uses a fixture with schema validation disabled.
 
-| Tool | Version | Purpose |
-| --- | --- | --- |
-| LuaLS | 3.19.2 | Lua navigation, completion and diagnostics |
-| StyLua | 2.6.0 | Lua formatter (CLI and LSP) |
-| Tombi | 1.11.3 | TOML completion, lint, schemas and formatting |
-| Marksman | 2026-02-08 | Markdown link completion, diagnostics and navigation |
-
-LuaLS provides language intelligence; StyLua owns manual formatting
-(`stylua --lsp`). The managed Neovim configuration has its own
-`.luarc.json` workspace and receives LuaJIT and Neovim runtime library
-settings, including when opened through the managed symlink. Other Lua
-projects retain their own settings. No global formatting style is imposed.
-
-Tombi is the primary TOML server and formatter. Project-specific schema
-and formatter settings belong in `tombi.toml` or the project's supported
-configuration. Tombi can fetch remote schema catalogs; use project-local
-schemas or `[schema]` with `enabled = false` when appropriate for an offline
-project. The integration test uses a fixture with schema fetching disabled.
-
-The existing mise executable also supplies an optional supplemental LSP
-(`mise lsp`), supported by the minimum mise version declared here. It
-attaches only to mise config names (including profile configs in a
-`mise/` or `.mise/` directory and their `conf.d/` files). Completion,
+The existing mise executable provides a supplemental LSP (`mise lsp`).
+It attaches only to mise config filenames, including profile configs in
+a `mise/` or `.mise/` directory and their `conf.d/` files. Completion,
 hover and formatting are disabled on this client to avoid competing with
-Tombi. It can still provide task navigation, mise-specific diagnostics and
-code actions; some diagnostics may overlap. If mise is not on PATH, Tombi
-still works. See the [mise LSP documentation](https://mise.jdx.dev/ide-integration.html#language-server).
+Tombi. Task navigation, mise-specific diagnostics and code actions remain
+available; some diagnostic overlap is possible. If mise is not on PATH,
+Tombi still works. See the [mise LSP documentation](https://mise.jdx.dev/ide-integration.html#language-server).
 
-Marksman provides Markdown navigation and link assistance. Its self-contained
-.NET binary requires ICU for globalization; Ubuntu 26.04 provides this via
-`libicu78` in mise `[bootstrap.packages]`. No separate .NET SDK or runtime
-installation is needed. Markdown formatting is deliberately not configured. Bash, YAML and JSON language
-servers are deferred; no Node.js, npm dependencies or additional editor
-plugins are introduced here.
-
-The CLI tools can also be used outside Neovim:
+Tombi is also available independently of Neovim:
 
 ```bash
-stylua --check path/to/file.lua
 tombi lint path/to/file.toml
 tombi format --check path/to/file.toml
 ```
 
-These are opt-in checks; the repository does not enforce a new global
-formatting or lint policy.
+No new global formatting or lint policy is imposed. Lua, Markdown, Bash,
+YAML and JSON language servers are deferred. No new system packages,
+Node.js runtime, or Neovim plugins are required by this change.
 
 ### Completion and editing
 
@@ -331,7 +308,7 @@ to navigate or Space, c, d to inspect the current line. The statusline
 shows diagnostic counts.
 
 Format explicitly with Space, c, f. Only the designated formatter is used
-(clangd for C/C++, Ruff for Python, StyLua for Lua, Tombi for TOML).
+(clangd for C/C++, Ruff for Python, Tombi for TOML).
 Formatting changes the buffer, not
 the file on disk until you save. There is no format-on-save, automatic
 import sorting or automatic code action. The existing project's formatting
@@ -406,8 +383,9 @@ stability, the default editor, startup without plugins or Git transport,
 plugin setup and keymaps, and a disposable Git repository for Gitsigns
 attachment, root discovery, and Oil buffer checks. A separate LSP test checks real server attachment,
 completion mappings, manual formatting, no format on save, and diagnostic
-publication. An additional LSP test covers LuaLS, StyLua, Tombi, Marksman,
-supplemental mise capabilities, and the managed Lua workspace. The interactive fzf
+publication. A separate TOML test covers Tombi attachment, diagnostics,
+manual formatting, no format-on-save, and supplemental mise capabilities.
+The interactive fzf
 picker and file mutations are not exercised by the headless test. CI
 runs it in both profiles. If a startup error appears,
 `nvim --clean` starts without the managed configuration. Use

@@ -17,17 +17,14 @@ The main groups installed by this repository are:
 | C/C++ development (APT via mise bootstrap) | build-essential, cmake, libgtest-dev, ccache, clangd-22, and clang-format-22 |
 | File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
 | GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, Neovim, ty, Ruff, and Starship |
-| Lua, TOML, and Markdown | LuaLS, StyLua, Tombi, and Marksman (APT runtime dependency: libicu78) |
+| Development tools | mise, uv, edit, Neovim, ty, Ruff, Tombi, and Starship |
 | Terminal file management | Yazi |
 
 C/C++ development packages are declared in `[bootstrap.packages]` in the
 shared mise configuration and installed through APT during bootstrap. Both
 profiles retain the existing compiler, CMake, GoogleTest, and ccache packages.
 clangd and clang-format select LLVM major version 22; patch releases follow
-Ubuntu's repositories. Marksman uses the same APT bootstrap mechanism for
-its ICU runtime dependency (`libicu78` on Ubuntu 26.04).
-Existing project-specific compiler, build, and library
+Ubuntu's repositories. Existing project-specific compiler, build, and library
 requirements still belong in each project. The `latest` declarations install
 missing packages; ordinary bootstrap does not upgrade every installed package.
 
@@ -44,10 +41,9 @@ Versions of mise-managed tools are pinned in the mise configuration. Use <code>m
 inspect the active versions and <code>mise which COMMAND</code> to locate the
 binary selected by mise.
 
-The additional Lua/TOML tools can be used independently of Neovim:
-`stylua --check file.lua`, `tombi lint file.toml`, and
-`tombi format --check file.toml`. Their versions are pinned through aqua,
-and no Node.js runtime is required. Project-specific formatting and lint
+Tombi is also available as a standalone TOML development tool:
+`tombi lint file.toml` and `tombi format --check file.toml`.
+Its version is pinned through aqua. Project-specific formatting and lint
 configuration remains project-owned; see [Neovim](nvim.md) for LSP usage.
 
 ## Shell aliases

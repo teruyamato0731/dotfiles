@@ -6,7 +6,6 @@ local formatters = {
   c = "clangd",
   cpp = "clangd",
   python = "ruff",
-  lua = "stylua",
   toml = "tombi",
 }
 
@@ -36,10 +35,6 @@ local function on_attach(event)
   -- Ruff still provides diagnostics, code actions and formatting.
   if client.name == "ruff" then
     client.server_capabilities.hoverProvider = false
-  elseif client.name == "lua_ls" then
-    -- StyLua owns Lua formatting; LuaLS owns language intelligence.
-    client.server_capabilities.documentFormattingProvider = false
-    client.server_capabilities.documentRangeFormattingProvider = false
   end
 
   local function map(lhs, rhs, desc)
@@ -68,21 +63,6 @@ local function on_attach(event)
     vim.keymap.set("i", "<C-Space>", vim.lsp.completion.get,
       { buffer = bufnr, desc = "Request LSP completion" })
   end
-end
-
--- The local .luarc.json gives the managed Neovim configuration its own
--- workspace inside the dotfiles repository. Do not add Neovim's runtime
--- or LuaJIT assumptions to WezTerm, Yazi, or unrelated Lua projects.
-local function configure_neovim_lua(client)
-  local root = client.root_dir
-  local config = vim.uv.fs_realpath(vim.fn.stdpath("config"))
-  if not root or not config or vim.uv.fs_realpath(root) ~= config then
-    return
-  end
-  client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua or {}, {
-    runtime = { version = "LuaJIT" },
-    workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
-  })
 end
 
 -- Match the config names handled by mise v2026.11.1's LSP. Restrict
@@ -137,7 +117,6 @@ function M.setup()
   -- Keep the upstream root markers and language IDs, but use the Ubuntu
   -- versioned executable rather than an unrelated clangd on PATH.
   vim.lsp.config("clangd", { cmd = { "clangd-22" } })
-  vim.lsp.config("lua_ls", { on_init = configure_neovim_lua })
   -- Tombi is the primary TOML server. mise adds task navigation and
   -- mise-specific diagnostics, not a second formatter/completion source.
   vim.lsp.config("mise", {
@@ -150,10 +129,7 @@ function M.setup()
     clangd = "clangd-22",
     ty = "ty",
     ruff = "ruff",
-    lua_ls = "lua-language-server",
-    stylua = "stylua",
     tombi = "tombi",
-    marksman = "marksman",
   }
   for name, executable in pairs(servers) do
     if vim.fn.executable(executable) == 1 then
@@ -167,8 +143,8 @@ function M.setup()
     end
   end
 
-  -- Optional supplement; the four standalone tools above do not depend
-  -- on mise LSP. The repository minimum mise version supports this API.
+  -- Optional supplement; Tombi does not depend on mise LSP.
+  -- The repository minimum mise version supports this API.
   if vim.fn.executable("mise") == 1 then
     vim.lsp.enable("mise")
   end
