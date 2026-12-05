@@ -52,6 +52,10 @@ local function configure()
 end
 
 function M.sync()
+  -- Nvim caches the expanded runtime search path, excluding directories
+  -- that do not yet exist. Create the managed root before setup registers
+  -- it and before pending() performs its first runtime-file lookup.
+  vim.fn.mkdir(install_dir(), "p")
   local ts = configure()
   local missing = pending()
   if #missing > 0 then
@@ -61,10 +65,16 @@ function M.sync()
       "Treesitter parser installation failed")
   end
   assert(#pending() == 0, "Treesitter parser revisions or queries do not match the locked plugin")
+  -- Re-register after installation so the runtime search cache also sees
+  -- a root created during this sync. Keep validation on the normal API.
+  vim.opt.runtimepath:remove(install_dir())
+  vim.opt.runtimepath:prepend(install_dir())
   for _, lang in ipairs(M.parsers) do
     local path = vim.fs.joinpath(install_dir(), "parser", lang .. ".so")
     assert(vim.treesitter.language.add(lang, { path = path }), "Cannot load parser: " .. lang)
-    assert(vim.treesitter.query.get(lang, "highlights"), "Missing highlight query: " .. lang)
+    assert(vim.treesitter.query.get(lang, "highlights"),
+      "Missing highlight query: " .. lang .. " (runtime files: "
+        .. vim.inspect(vim.api.nvim_get_runtime_file("queries/" .. lang .. "/highlights.scm", true)) .. ")")
   end
   print("Treesitter parsers match the locked plugin")
 end
