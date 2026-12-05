@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# [MISE] description="Synchronize Neovim plugins with the committed lockfile"
+# [MISE] description="Synchronize locked Neovim plugins and Treesitter parsers"
 set -euo pipefail
 
 # Do not load init.lua or execute plugin code while switching revisions.
+# The sync script loads Treesitter only after verifying the plugin lock.
 exec nvim --headless -u NONE -i NONE -l "${HOME}/dotfiles/.config/nvim/scripts/sync.lua"

@@ -5,7 +5,7 @@ installed with mise and configured in <code>.config/nvim/</code>. The
 configuration uses native Lua APIs and the built-in experimental
 `vim.pack` package manager rather than a distribution. It provides editing
 fundamentals, WhichKey, fzf-lua search, Oil file management, Gitsigns, and
-a lualine statusline, and native LSP/completion for C, C++, Python, and TOML.
+a lualine statusline, Treesitter highlighting, and native LSP/completion for C, C++, Python, and TOML.
 Other languages will be introduced separately.
 
 ## Installation
@@ -319,6 +319,40 @@ Use `:checkhealth vim.lsp` to inspect active clients and
 Run `:set filetype?` and check the server executable with
 `:echo executable("clangd-22")` (or the relevant server) if attachment fails.
 
+## Treesitter highlighting
+
+The native Treesitter highlighter uses a locked nvim-treesitter checkout
+(main API) and tree-sitter CLI 0.27.2 from aqua. Additional parsers are
+C, C++, Python, Bash, TOML, YAML, JSON and KDL. Lua and Markdown use the
+Neovim-bundled parsers. JSONC and zsh retain normal syntax highlighting.
+No extra language servers, Node.js or APT packages are introduced.
+
+After pulling changes, close other Neovim instances and run:
+
+```bash
+mise -C "$HOME" install
+mise -C "$HOME" run nvim:sync
+```
+
+Bootstrap also runs the same synchronization task. Parser binaries and
+queries are installed in `stdpath("data")/dotfiles-treesitter`, separate
+from ordinary user parser installations. Their source revisions are
+defined by the locked plugin. Sync repairs missing/stale parsers and
+queries; normal startup never downloads or builds them. If the set is
+incomplete, the managed parser path is not activated and native
+highlighting remains available. Use `:checkhealth nvim-treesitter`,
+`:InspectTree` and `:Inspect` to investigate highlighting. Do not use
+`:TSInstall` / `:TSUpdate` to change the managed set; use the sync task
+instead. Revisions, not byte-identical compiler output, are reproducible.
+
+Inspired by the [mise Neovim Cookbook](https://mise.jdx.dev/mise-cookbook/neovim.html),
+mise config `run` strings support Bash and multiline Python/Bash
+shebangs; other TOML files are not affected. Bash task comments with
+MISE and USAGE metadata highlight as TOML and KDL respectively, one
+comment line at a time.
+No custom indentation, folding, text objects or automatic formatting
+are added.
+
 ## Configuration and clipboard
 
 The default colorscheme and native filetype/EditorConfig indentation
@@ -344,7 +378,7 @@ mise run nvim:sync
 ```
 
 The task installs missing locked plugins and restores mismatched
-revisions; it does not update the lockfile. It refuses unrelated or
+revisions, then synchronizes the managed Treesitter parsers. It does not update the lockfile. It refuses unrelated or
 modified tracked plugin checkouts rather than taking them over. It uses
 native `vim.pack` and Git, not a separate plugin manager. Stop other
 Neovim instances before synchronizing or updating packages.
@@ -378,7 +412,9 @@ mise run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ```
 
-The check verifies managed config, keymaps, plugin revisions, lock
+The check verifies parser loading, highlighting queries, mise injections,
+and no curl downloads during synchronized parser checks, plus managed
+config, keymaps, plugin revisions, lock
 stability, the default editor, startup without plugins or Git transport,
 plugin setup and keymaps, and a disposable Git repository for Gitsigns
 attachment, root discovery, and Oil buffer checks. A separate LSP test checks real server attachment,

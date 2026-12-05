@@ -29,9 +29,24 @@ check() {
   fi
 }
 
-# Disable Git transports. A synchronized install and normal startup must
-# work without fetching. This is not a network namespace isolation test.
-check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" run nvim:sync
+# A synchronized install must not fetch Git objects or parser archives.
+# Intercept curl only for sync/parser checks, not LSP schema fetching.
+mkdir -p "${tmp}/no-download"
+cat > "${tmp}/no-download/curl" <<'EOF'
+#!/usr/bin/env bash
+printf 'unexpected curl call\n' >> "${DOTFILES_TEST_CURL_MARKER}"
+exit 1
+EOF
+chmod +x "${tmp}/no-download/curl"
+no_download=(env GIT_ALLOW_PROTOCOL= PATH="${tmp}/no-download:${PATH}" DOTFILES_TEST_CURL_MARKER="${tmp}/curl-called")
+check "${no_download[@]}" "${mise}" -C "${HOME}" run nvim:sync
+check "${no_download[@]}" "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+  -l "${repo}/script/check_nvim_treesitter.lua"
+# Test fallback with the real locked plugin but an empty parser data dir.
+check "${no_download[@]}" XDG_DATA_HOME="${tmp}/parser-fallback-data" \
+  "${nvim}" --headless -u NONE -i NONE -l "${repo}/script/check_nvim_treesitter.lua" \
+  missing "${config}" "${XDG_DATA_HOME:-${HOME}/.local/share}/nvim/site/pack/core/opt/nvim-treesitter"
+test ! -e "${tmp}/curl-called"
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim.lua" locked "${tmp}/git-fixture"
 
