@@ -380,35 +380,20 @@ highlighting, and split direction are configured in
 <code>lua/config/options.lua</code>.
 
 The unnamed register is not redirected to the OS clipboard. Use `y` and
-`p` for internal editing. To copy explicitly to the system clipboard:
+`p` for internal editing, or Space, y followed by a motion (such as
+`iw`), Space, y, y / Space, Y for a line, or Visual Space, y for an
+explicit system-clipboard yank. The native `"+y` command also works
+when a clipboard provider is available.
 
-- Normal mode: Space, y followed by a motion (for example `iw`), or
-  Space, y, y for a line. Space, Y also copies a line.
-- Visual mode: select text and press Space, y.
-- The native `"+y` and `"+yy` commands remain available.
-
-Nvim normally discovers its clipboard provider (Wayland/X11 tools when
-installed, or terminal OSC 52 when detected). In a WezTerm session
-(`TERM_PROGRAM=WezTerm`) without a display clipboard tool, outside tmux
-or screen, the config explicitly selects the bundled OSC 52 copy
-functions. This also covers the existing WezTerm Docker tabs, which
-already pass TERM_PROGRAM. No clipboard sockets or helper packages
-are required. Existing explicit `g:clipboard` overrides are respected.
-
-WezTerm ignores OSC 52 clipboard read requests. The copy-only provider
-warns and returns no data on an explicit clipboard read, instead of
-waiting for a response or pretending that cached text is the system
-clipboard. Use Ctrl-Shift-V in WezTerm to paste (Insert mode is useful
-for text insertion); use `p` to paste the internal register. When a
-native GUI provider is available, `"+p` works as usual. Other terminals
-and SSH sessions without a known TERM_PROGRAM retain Nvim's native
-provider detection; remote clipboard writes depend on terminal support
-and policy. Terminal multiplexers may require their own configuration.
-
-Use `:checkhealth vim.provider` to inspect the active provider. See
-[`clipboard-osc52`](https://neovim.io/doc/user/provider.html#clipboard-osc52)
-and [WezTerm escape sequences](https://wezterm.org/escape-sequences.html)
-for details. Actual host clipboard behavior needs an interactive test.
+Neovim selects the clipboard provider automatically, including OSC 52
+when terminal support is detected and no higher-priority provider is
+available. No custom provider or environment-specific detection is
+configured. Paste from the desktop with the terminal's Ctrl-Shift-V
+shortcut (typically in Insert mode); terminal clipboard reads may not
+be supported. If copying does not work in a particular environment,
+inspect `:checkhealth vim.provider` and consult
+[Neovim's clipboard documentation](https://neovim.io/doc/user/provider.html#clipboard).
+Actual desktop clipboard behavior depends on the terminal and environment.
 
 ## Plugin management
 

@@ -86,19 +86,15 @@ removed from the selector; start it before using <code>Ctrl-Shift-D</code>.
 
 ## Neovim clipboard and terminals
 
-Neovim's Space, y (with a motion or Visual selection) explicitly copies
-to the system clipboard; Space, Y copies a line. Ordinary y/p remain
-internal. When no local GUI clipboard helper is available and
-TERM_PROGRAM identifies WezTerm, Neovim uses native OSC 52 writes to
-the host clipboard, including through existing Docker panes. WezTerm
-ignores OSC 52 read requests, so use Ctrl-Shift-V for pasting from
-the desktop. No clipboard sockets, extra system packages or changes to
-WezTerm keybindings are required. See [Neovim](nvim.md) for details
-and limitations, including SSH and multiplexers.
+Neovim's Space, y (with a motion or Visual selection) and Space, Y
+explicitly copy to the system clipboard when its native provider is
+available. Provider selection is left to Neovim, including in Docker
+panes. Use Ctrl-Shift-V to paste from the desktop. No additional
+clipboard configuration or WezTerm keybindings are required.
 
-Space, t, t opens a project-root shell inside Neovim when a quick command
-is needed. Keep using WezTerm's existing tabs and panes for persistent
-shells, Yazi, lazygit and other CLI workflows.
+Space, t, t opens a project-root shell inside Neovim for quick commands.
+Use WezTerm's existing panes and tabs for persistent shells, Yazi,
+lazygit and other CLI workflows. See [Neovim](nvim.md).
 
 ## File hyperlinks
 

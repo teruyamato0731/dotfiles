@@ -29,10 +29,10 @@ check() {
   fi
 }
 
-# Exercise clipboard selection with stubbed OSC 52 writes and an actual
-# native terminal job, without accessing the desktop clipboard.
+# Exercise the native project terminal without loading plugins or touching
+# the system clipboard. The main startup checks cover options and mappings.
 check "${nvim}" --headless -u NONE -i NONE \
-  -l "${repo}/script/check_nvim_integration.lua" "${config}" "${tmp}/integration fixture"
+  -l "${repo}/script/check_nvim_terminal.lua" "${config}" "${tmp}/terminal fixture"
 
 # A synchronized install must not fetch Git objects or parser archives.
 # Intercept curl only for sync/parser checks, not LSP schema fetching.
