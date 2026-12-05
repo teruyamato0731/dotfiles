@@ -23,6 +23,7 @@ bash "${repo}/script/check_nvim.sh"
 if [[ "${profile}" == host ]]; then
   test -f "${HOME}/.local/share/fonts/MoralerspaceNeon-Regular.ttf"
   test -f "${HOME}/.local/share/fonts/MoralerspaceNeonHW-Regular.ttf"
+  wezterm --version
 fi
 
 printf 'Installation checks passed (%s)\n' "${profile}"
