@@ -41,9 +41,7 @@ If the update introduces APT packages, also run
 installing tools. For Lua configuration or documentation-only changes,
 tool installation and synchronization are not necessary.
 
-If you already have a Neovim configuration (including a symlink), move or
-back it up yourself before installation. The installer refuses to replace
-it. If the native package directory
+If the native package directory
 <code>~/.local/share/nvim/site/pack/core/opt</code> (or its XDG equivalent)
 contains unrelated plugins, preserve them outside that directory before
 syncing. The sync task refuses unmanaged entries. The managed setup uses

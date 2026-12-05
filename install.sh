@@ -67,19 +67,6 @@ setup() {
   cd "${DOTFILES_DIR}"
 }
 
-check_nvim_config() {
-  local target="${HOME}/.config/nvim"
-  local source="${DOTFILES_DIR}/.config/nvim"
-  # mise may repoint an existing symlink without --force. Do not take over
-  # another Neovim configuration, including a dangling symlink.
-  if [[ -e "${target}" || -L "${target}" ]]; then
-    if [[ ! -L "${target}" ]] ||
-       [[ "$(realpath -e -- "${target}" 2>/dev/null || true)" != "$(realpath -e -- "${source}")" ]]; then
-      err_exit "Existing Neovim configuration at ${target}; move or back it up before installing dotfiles."
-    fi
-  fi
-}
-
 mise_bin() {
   local mise
   if mise="$(type -P mise 2>/dev/null)" && [ -x "${mise}" ]; then
@@ -165,7 +152,6 @@ main() {
 
   install_apt_packages
   setup
-  check_nvim_config
   install_mise
   install_symlinks
   bootstrap_mise "${profile}"
