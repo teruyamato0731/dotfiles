@@ -2,11 +2,5 @@
 "~/.config/ubuntu-xdg-terminals.list" = {}
 
 [tasks.bootstrap]
-description = "Bootstrap the physical Ubuntu host environment"
-depends = [
-  "bootstrap:completions",
-  "nvim:sync",
-  "bootstrap:fonts",
-  "bootstrap:tio",
-  "bootstrap:wezterm",
-]
+description = "Run host setup tasks after mise bootstrap"
+depends = ["bootstrap:host"]

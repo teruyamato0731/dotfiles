@@ -49,7 +49,7 @@ wget -qO- https://raw.githubusercontent.com/teruyamato0731/dotfiles/main/install
 
 <details><summary>Profiles</summary>
 
-The installation profile defaults to `dev`, which installs the CLI-focused development environment. Use the `host` profile on a physical Ubuntu host to also install fonts and `tio`:
+The installation profile defaults to `dev`, which installs the CLI-focused development environment. Use the `host` profile on a physical Ubuntu host to also install fonts, `tio`, and WezTerm:
 
 ```bash
 ~/dotfiles/install.sh dev

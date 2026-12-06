@@ -24,6 +24,7 @@ if [[ "${profile}" == host ]]; then
   test -f "${HOME}/.local/share/fonts/MoralerspaceNeon-Regular.ttf"
   test -f "${HOME}/.local/share/fonts/MoralerspaceNeonHW-Regular.ttf"
   wezterm --version
+  test -L "${HOME}/.config/ubuntu-xdg-terminals.list"
 fi
 
 printf 'Installation checks passed (%s)\n' "${profile}"

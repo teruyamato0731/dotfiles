@@ -7,6 +7,32 @@ versioned command-line tools. The shared tool list is defined in
 <code>host</code> profile adds physical-host components such as fonts, tio,
 and WezTerm.
 
+## Bootstrap and profiles
+
+To reapply the mise configuration and setup tasks to an existing installation,
+select the appropriate profile:
+
+```bash
+mise -C "$HOME" -E dev bootstrap
+mise -C "$HOME" -E host bootstrap
+```
+
+The dev profile uses the shared configuration; host additionally loads
+`config.host.toml`. The built-in bootstrap applies the declarative resources
+and then runs the selected `bootstrap` task.
+
+To rerun only the additional setup tasks after packages, tools and dotfiles
+are in place:
+
+```bash
+mise -C "$HOME" run bootstrap:dev
+mise -C "$HOME" run bootstrap:host
+```
+
+The host task depends on the dev task and adds fonts, tio and WezTerm.
+Running it directly does not activate the host configuration or apply
+mise's declarative bootstrap resources.
+
 ## Tool groups
 
 The main groups installed by this repository are:
