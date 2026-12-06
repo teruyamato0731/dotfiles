@@ -56,17 +56,6 @@ The installation profile defaults to `dev`, which installs the CLI-focused devel
 ~/dotfiles/install.sh host
 ```
 
-For an existing installation, `mise -C "$HOME" -E dev bootstrap` or
-`mise -C "$HOME" -E host bootstrap` reapplies the selected mise configuration
-and its setup tasks. The dev profile uses the base configuration; host adds
-its own configuration and setup tasks.
-
-Use `mise -C "$HOME" run bootstrap:dev` or
-`mise -C "$HOME" run bootstrap:host` to rerun only the additional setup
-tasks after the required packages, tools and dotfiles are in place.
-The host task includes the dev task, but does not activate the host
-configuration or apply mise's declarative bootstrap resources.
-
 When piping the script to Bash, pass the profile after `bash -s --`, for example:
 
 ```bash
