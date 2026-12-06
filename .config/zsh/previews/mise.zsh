@@ -9,12 +9,7 @@ shift 3
 typeset -a input
 input=("$@")
 
-heading() {
-  printf '\033[1;36m%s\033[0m\n\n' "$1"
-}
-
 fallback() {
-  heading "$candidate"
   if [[ -n $description && $description != $candidate ]]; then
     print -r -- "$description"
   fi
@@ -43,7 +38,6 @@ preview_mise() {
 show_help() {
   local output
   output=$(preview_mise "$@" --help) || { fallback; return; }
-  heading "mise $*"
   print -r -- "$output"
 }
 
@@ -103,7 +97,6 @@ show_tool() {
       backend=''
     fi
   fi
-  heading "$spec"
   # Keep metadata in a fixed position while browsing version candidates.
   print -r -- "$output"
   if [[ -n $version ]]; then

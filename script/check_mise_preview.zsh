@@ -90,14 +90,14 @@ typeset -a lines
 for version in 0.74.5 0.74.4 0.73.0 latest; do
   output=$(zsh -f "$renderer" "$version" '' '' mise use fzf@)
   lines=("${(@f)output}")
-  [[ ${lines[3]} == 'Backend: aqua:junegunn/fzf' ]]
-  [[ ${lines[4]} == 'Description: fuzzy finder' ]]
-  [[ ${lines[5]} == 'Installed Versions: 0.74.5 0.74.4' ]]
-  [[ ${lines[6]} == 'Active Version: 0.74.5' ]]
-  [[ ${lines[7]} == 'Requested Version: 0.74' ]]
-  [[ ${lines[9]} == *Installed*Active*Requested* ]]
-  [[ ${lines[10]} == 'Explicit backend: aqua:junegunn/fzf' ]]
-  [[ $#lines == 10 ]]
+  [[ ${lines[1]} == 'Backend: aqua:junegunn/fzf' ]]
+  [[ ${lines[2]} == 'Description: fuzzy finder' ]]
+  [[ ${lines[3]} == 'Installed Versions: 0.74.5 0.74.4' ]]
+  [[ ${lines[4]} == 'Active Version: 0.74.5' ]]
+  [[ ${lines[5]} == 'Requested Version: 0.74' ]]
+  [[ ${lines[7]} == *Installed*Active*Requested* ]]
+  [[ ${lines[8]} == 'Explicit backend: aqua:junegunn/fzf' ]]
+  [[ $#lines == 8 ]]
 done
 expect 'Backend: aqua:example/missing' missing-backend '' '' mise tool ''
 output=$(zsh -f "$renderer" missing-backend '' '' mise tool '')

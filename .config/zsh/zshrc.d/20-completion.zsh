@@ -43,6 +43,14 @@ zstyle ':fzf-tab:complete:unset:*' fzf-preview 'print -r -- "${(P)word}"'
 
 zstyle ':fzf-tab:complete:mise:*' fzf-preview \
   'command zsh -f "$ZDOTDIR/previews/mise.zsh" "$word" "${desc-}" "${realpath-}" "${words[@]}"'
+zstyle ':fzf-tab:complete:mise:*' fzf-flags \
+  --height=70% \
+  --layout=reverse \
+  --border \
+  --preview-label-pos=2 \
+  --color='preview-label:cyan:bold'
+zstyle ':fzf-tab:complete:mise:*' fzf-bindings \
+  'focus:transform-preview-label(setopt extendedglob; candidate={2}; printf " %s " "${candidate%%[[:blank:]]##--[[:blank:]]*}")'
 # Preserve the order of native mise completion candidates.
 zstyle ':completion:*:mise:*' sort false
 
