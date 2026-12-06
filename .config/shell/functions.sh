@@ -4,11 +4,24 @@
 # cd to a ghq repository, or open it in VS Code with Ctrl-O.
 gcd() {
   local dir
+  # Expand variables in the fzf preview shell, not in the calling shell.
+  # shellcheck disable=SC2016
+  local preview='
+    cd -- "$(ghq root)/"{} || exit
+    readme=$(fd -d 1 -t f -i -1 "^README(\..*)?$")
+    [ -n "$readme" ] &&
+      bat --color=always --style=plain --paging=never \
+        --terminal-width="$FZF_PREVIEW_COLUMNS" \
+        --wrap=character -- "$readme" ||
+      eza --tree --level=2 --icons --color=always .
+  '
+  # shellcheck disable=SC2016
   dir="$(ghq list | fzf +m \
     --query "${1:-}" \
     --select-1 \
-    --preview "cd $(ghq root) && bat --color=always --style=header,grid,numbers --line-range :200 {}/README* 2> /dev/null || eza --tree --level=2 --icons --color=always {}" \
+    --preview "$preview" \
     --header 'Press Enter to cd, Ctrl-O to open in code' --color header:italic \
+    --bind 'focus:transform-preview-label(printf " %s " {})' \
     --bind 'ctrl-o:become(d="$(ghq root)"/{}; w=$(fd -d 1 -e code-workspace . "$d" | head -n 1); code "${w:-$d}")' \
     --bind 'ctrl-/:change-preview-window(down,70%,border-horizontal|hidden|)' \
     --prompt 'ghq> ')"
