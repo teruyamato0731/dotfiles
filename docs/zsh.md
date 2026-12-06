@@ -78,9 +78,16 @@ mise can manage the two identifiers separately.
 Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
 `mise use fzf@<Tab>`, `mise <Tab>`, `mise tasks <Tab>` and
 `mise run <Tab>`. Recognized commands show help and recognized task names
-show their definitions. Options, settings and unknown contexts fall back to
-the completion description; actual file candidates use bat or eza when
-available. The preview never replays the typed command line.
+show their definitions, including top-level task completion. Command help
+is discovered by comparing `mise help <command path>` with its parent's
+help page: unknown names return the same page. This avoids a static list
+of built-in commands or a generated metadata cache, and uses the native
+help colors. Tool and explicit task argument contexts bypass the comparison.
+Task previews use `mise tasks info`, never task execution with `--help`
+(which some tasks forward to their run commands). Options, settings and
+unknown contexts fall back to the completion description; actual file
+candidates use bat or eza when available. The preview never replays the
+typed command line.
 
 Preview lookups use mise offline mode with automatic installs, self-updates
 and upgrade pruning disabled, a short timeout when available, and no stdin.

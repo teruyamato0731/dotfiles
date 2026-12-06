@@ -37,8 +37,18 @@ case "$*" in
   'tool -- missing-backend')
     printf '%s\n' 'Backend: aqua:example/missing' 'Installed Versions:'
     ;;
-  'use --help'|'tasks info --help') printf '%s\n' 'Usage: mise ...' ;;
-  'tasks info -- check') printf '%s\n' 'Task: check' 'Run: pytest' ;;
+  'help'|'help arbitrary'|'help check')
+    test "$MISE_COLOR" = 1
+    test "$CLICOLOR_FORCE" = 1
+    printf '%s\n' 'Usage: mise <COMMAND>' ;;
+  'help use'|'help u') printf '\033[1mUsage:\033[0m mise use [TOOL]\n' ;;
+  'help tasks'|'help tasks unknown') printf '%s\n' 'Usage: mise tasks <COMMAND>' ;;
+  'help tasks info'|'help tasks info unknown') printf '%s\n' 'Usage: mise tasks info <TASK>' ;;
+  'help settings get'|'help settings get color') printf '%s\n' 'Usage: mise settings get <KEY>' ;;
+  'help bootstrap'|'help bootstrap unknown') printf '%s\n' 'Usage: mise bootstrap <COMMAND>' ;;
+  'help bootstrap packages') printf '%s\n' 'Usage: mise bootstrap packages <COMMAND>' ;;
+  'help bootstrap packages where') printf '%s\n' 'Usage: mise bootstrap packages where <PACKAGE>' ;;
+  'tasks info -- check'|'tasks info -- nvim:sync') printf '%s\n' 'Task: check' 'Run: pytest' ;;
   *) exit 1 ;;
 esac
 MOCK
@@ -110,16 +120,38 @@ for version in latest 0.73.0 0.7; do
   expect_status 0 0 0 "$version" '' '' mise use fzf@
 done
 expect_status 1 1 0 0.74.5 '' '' mise use node aqua:junegunn/fzf@
-expect 'Usage: mise' use '' '' mise ''
-expect 'Usage: mise' info '' '' mise tasks ''
+# Built-in names, aliases and arbitrarily nested paths are discovered using
+# the explicit help route. Preserve ANSI from the native help renderer.
+expect $'\033[1mUsage:\033[0m mise use' use '' '' mise ''
+expect $'\033[1mUsage:\033[0m mise use' u '' '' mise ''
+expect 'Usage: mise tasks info' info '' '' mise tasks ''
+expect 'Usage: mise bootstrap packages' packages '' '' mise bootstrap ''
+expect 'Usage: mise bootstrap packages where' where '' '' mise bootstrap packages ''
+expect 'Run: pytest' check '' '' mise ''
+expect 'Run: pytest' nvim:sync '' '' mise ''
 expect 'Run: pytest' check '' '' mise run ''
 expect 'Run: pytest' check '' '' mise tasks info ''
+expect 'Run: pytest' check '' '' mise tasks run ''
 expect 'unknown description' missing 'unknown description' '' mise tool ''
+
+# Parent help must not be displayed for unknown candidates or argument values.
+output=$(zsh -f "$renderer" unknown 'unknown subcommand' '' mise tasks '')
+[[ $output == 'unknown subcommand' ]]
+output=$(zsh -f "$renderer" color 'setting description' '' mise settings get '')
+[[ $output == 'setting description' ]]
+: > "$PREVIEW_LOG"
+output=$(zsh -f "$renderer" arbitrary 'unrecognized command' '' mise '')
+[[ $output == 'unrecognized command' ]]
+[[ $(<"$PREVIEW_LOG") == $'help arbitrary\nhelp\ntasks info -- arbitrary' ]]
 : > "$PREVIEW_LOG"
 expect 'global option' --global 'global option' '' mise use --
 expect 'backend description' aqua 'backend description' '' mise registry --backend ''
-expect 'setting description' color 'setting description' '' mise settings get ''
-expect 'unrecognized command' arbitrary 'unrecognized command' '' mise ''
+expect 'flag value' value 'flag value' '' mise config --file ''
 [[ ! -s $PREVIEW_LOG ]]
+
+# Frequent tool/version lookups must not invoke the help comparison.
+: > "$PREVIEW_LOG"
+expect_status 1 1 0 10.5.1 '' '' mise use fd@
+[[ $(<"$PREVIEW_LOG") == 'tool -- fd' ]]
 
 print -r -- 'mise preview tests passed'

@@ -23,7 +23,7 @@ preview_mise() {
   local -x MISE_UPGRADE_AUTO_PRUNE=0 MISE_TASK_REMOTE_NO_CACHE=0
   local -x MISE_COLOR=0 GIT_ALLOW_PROTOCOL=file
 
-  if [[ ${argv[-1]} == --help ]]; then
+  if [[ $1 == help ]]; then
     MISE_COLOR=1
     local -x CLICOLOR_FORCE=1
   fi
@@ -35,9 +35,21 @@ preview_mise() {
   fi
 }
 
-show_help() {
-  local output
-  output=$(preview_mise "$@" --help) || { fallback; return; }
+# The explicit help route only resolves built-in command names. Unlike
+# "mise <name> --help", it cannot run a task that forwards its arguments.
+# An unknown name returns the parent's help, so compare the two pages.
+try_help() {
+  local output parent_output arg
+  local -a parent=("$@")
+  for arg in "$@"; do
+    # Do not treat flags, tool specs or task paths as command names.
+    [[ -n $arg && $arg != -* && $arg != *[^[:alnum:]_-]* ]] || return 1
+  done
+  parent[-1]=()
+  output=$(preview_mise help "$@") || return 1
+  [[ -n $output ]] || return 1
+  parent_output=$(preview_mise help "${parent[@]}") || return 1
+  [[ $output != "$parent_output" ]] || return 1
   print -r -- "$output"
 }
 
@@ -137,8 +149,8 @@ show_tool() {
 main() {
   local current=${input[-1]-} command_name=${input[2]-}
   local -a before
-  # Only the selected candidate is ever passed to a lookup. Never replay the
-  # user's command line or interpret completion text as shell code.
+  # Lookups use fixed inspection commands, never replay the user's command
+  # line or interpret completion text as shell code.
   if [[ -n $file_path ]]; then
     if [[ -d $file_path ]] && (( $+commands[eza] )); then
       command eza --tree --level=2 --icons --color=always -- "$file_path" || fallback
@@ -155,21 +167,11 @@ main() {
   # The native preview API supplies words but not CURRENT. Only enrich
   # recognizable argument contexts; unknown contexts get the description.
   if (( $#before == 1 )); then
-    case $candidate in
-      (activate|backends|bootstrap|cache|completion|config|current|doctor|dotfiles|env|exec|fmt|generate|global|install|latest|link|local|lock|ls|ls-remote|outdated|plugins|prune|registry|run|search|settings|shell|tasks|tool|tool-alias|trust|uninstall|unuse|upgrade|use|vars|version|watch|where|which)
-        show_help "$candidate" ;;
-      (*) fallback ;;
-    esac
+    try_help "$candidate" || show_task
     return
   fi
-  if (( $#before == 2 )); then
-    case "$command_name:$candidate" in
-      (tasks:ls|tasks:info|tasks:deps|tasks:run|tasks:edit|tasks:add|tasks:rm|config:ls|config:get|config:set|settings:ls|settings:get|settings:set|settings:unset)
-        show_help "$command_name" "$candidate"; return ;;
-    esac
-  fi
   if [[ $command_name == (run|r) && $#before == 2 ]] ||
-     [[ $command_name == tasks && ${before[3]-} == info && $#before == 3 ]]; then
+     [[ $command_name == tasks && ${before[3]-} == (info|run) && $#before == 3 ]]; then
     show_task
     return
   fi
@@ -186,7 +188,7 @@ main() {
         esac
       done
       show_tool ;;
-    (*) fallback ;;
+    (*) try_help "${before[@]:1}" "$candidate" || fallback ;;
   esac
 }
 
