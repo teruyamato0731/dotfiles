@@ -21,8 +21,9 @@ Keep common development tooling available in `dev`. Add a dependency to
 `host` only when it is inappropriate or unnecessary in containers and remote
 development environments.
 
-When changing profile dependencies, verify that the relationship between
-`config.dev.toml` and `config.host.toml` remains intentional.
+When changing profile dependencies, keep `bootstrap:host` dependent on
+`bootstrap:dev`. The base config selects the dev task by default; the host
+config selects the host task and adds host-specific declarative settings.
 
 ## Important files
 
@@ -31,18 +32,16 @@ When changing profile dependencies, verify that the relationship between
   * Installs required APT packages.
   * Installs `mise`.
   * Creates the dotfiles and mise configuration symlinks.
-  * Runs the selected mise bootstrap task.
+  * Runs mise's built-in bootstrap with the selected profile.
 * `.config/mise/config.toml`
 
   * Defines shared tools, versions, environment variables, aliases, and
     dotfile links.
+  * Defines the bootstrap task graph and the default dev task selection.
   * Treat this as the primary source of truth for shared development tools.
-* `.config/mise/config.dev.toml`
-
-  * Defines the `dev` bootstrap dependency set.
 * `.config/mise/config.host.toml`
 
-  * Defines the `host` bootstrap dependency set.
+  * Adds host-specific declarative settings and selects `bootstrap:host`.
 * `.config/mise/tasks/`
 
   * Contains implementation tasks used by the bootstrap profiles.

@@ -29,7 +29,7 @@ Usage: $0 [profile]
 
 Profiles:
   dev   CLI-focused development environment (default)
-  host  dev plus fonts and tio for a physical Ubuntu host
+  host  dev plus fonts, tio and WezTerm for a physical Ubuntu host
 EOF
 }
 
@@ -115,7 +115,11 @@ bootstrap_mise() {
   mise_dir="$(dirname "${mise}")"
   mise_config_dir="${HOME}/.config/mise"
   "${mise}" trust "${mise_config_dir}/config.toml"
-  "${mise}" trust "${mise_config_dir}/config.${profile}.toml"
+  if [[ "${profile}" == host ]]; then
+    "${mise}" trust "${mise_config_dir}/config.host.toml"
+  fi
+  # Select dev explicitly even though it uses the base config, so an
+  # inherited MISE_ENV or saved host environment does not select host.
   PATH="${mise_dir}:${PATH}" \
     "${mise}" -C "${HOME}" -E "${profile}" bootstrap --yes
 }

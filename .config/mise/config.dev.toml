@@ -1,6 +1,0 @@
-[tasks.bootstrap]
-description = "Bootstrap the CLI-focused development environment"
-depends = [
-  "bootstrap:completions",
-  "nvim:sync",
-]

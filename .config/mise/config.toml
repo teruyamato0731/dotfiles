@@ -22,6 +22,27 @@ not_found_auto_install = false
 "~/.local/share/zsh/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5" }
 "~/.local/share/zsh/plugins/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", ref = "1d85c692615a25fe2293bdd44b34c217d5d2bf04" }
 
+# mise bootstrap runs this task after applying its declarative configuration.
+[tasks.bootstrap]
+description = "Run development setup tasks after mise bootstrap"
+depends = ["bootstrap:dev"]
+
+[tasks."bootstrap:dev"]
+description = "Run additional CLI development setup tasks"
+depends = [
+  "bootstrap:completions",
+  "nvim:sync",
+]
+
+[tasks."bootstrap:host"]
+description = "Run development and physical host setup tasks"
+depends = [
+  "bootstrap:dev",
+  "bootstrap:fonts",
+  "bootstrap:tio",
+  "bootstrap:wezterm",
+]
+
 [dotfiles]
 "~/.profile/mise-activate" = { block = '''
 if command -v mise >/dev/null 2>&1; then
