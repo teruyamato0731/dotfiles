@@ -27,6 +27,12 @@ preview_mise() {
   local -x MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 MISE_SELF_UPDATE_AUTO=0
   local -x MISE_UPGRADE_AUTO_PRUNE=0 MISE_TASK_REMOTE_NO_CACHE=0
   local -x MISE_COLOR=0 GIT_ALLOW_PROTOCOL=file
+
+  if [[ ${argv[-1]} == --help ]]; then
+    MISE_COLOR=1
+    local -x CLICOLOR_FORCE=1
+  fi
+
   if (( $+commands[timeout] )); then
     command timeout -k 1s 2s mise "$@" </dev/null 2>/dev/null
   else
