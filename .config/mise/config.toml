@@ -50,13 +50,12 @@ if command -v mise >/dev/null 2>&1; then
 fi
 ''' }
 "~/.bashrc/custom" = { block = '''
-if [ -f ~/.bashrc.custom ]; then
-  source ~/.bashrc.custom
+if [ -f ~/.config/bash/dotfiles.bashrc ]; then
+  source ~/.config/bash/dotfiles.bashrc
 fi
 ''' }
-"~/.bashrc.custom" = "~/dotfiles/.config/bash/.bashrc.custom"
-"~/.gitconfig.custom" = "~/dotfiles/.config/git/.gitconfig.custom"
 "~/.zshenv" = "~/dotfiles/.config/zsh/.zshenv"
+"~/.config/bash" = {}
 "~/.config/git" = {}
 "~/.config/lazygit" = {}
 "~/.config/nvim" = {}

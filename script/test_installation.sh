@@ -21,8 +21,18 @@ else
 fi
 
 bash "${repo}/install.sh" "${profile}"
+# Simulate the previous managed Bash block before reinstalling. Keep its
+# marker intact so this exercises mise's in-place block update on upgrade.
+test "$(grep -Fc -- 'source ~/.config/bash/dotfiles.bashrc' "$HOME/.bashrc")" -eq 1
+sed -i 's|~/.config/bash/dotfiles.bashrc|~/.bashrc.custom|g' "$HOME/.bashrc"
+
 printf 'Re-run installer to verify idempotency (%s)\n' "${profile}"
 bash "${repo}/install.sh" "${profile}"
+
+if grep -Fq -- 'source ~/.bashrc.custom' "$HOME/.bashrc"; then
+  printf 'Old Bash source command remains after reinstall\n' >&2
+  exit 1
+fi
 
 bash "${repo}/script/check_installation.sh" "${profile}"
 git -C "${repo}" diff --exit-code -- .config/nvim/nvim-pack-lock.json

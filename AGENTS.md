@@ -45,10 +45,10 @@ config selects the host task and adds host-specific declarative settings.
 * `.config/mise/tasks/`
 
   * Contains implementation tasks used by the bootstrap profiles.
-* `.config/bash/.bashrc.custom`
+* `.config/bash/dotfiles.bashrc`
 
   * Contains interactive Bash configuration and functions.
-* `.config/git/.gitconfig.custom`
+* `.config/git/dotfiles.gitconfig`
 
   * Contains shared Git configuration.
 * `.devcontainer/`
@@ -179,6 +179,9 @@ another required facility is unavailable, report exactly which checks were
 not run. Do not claim that the change is fully validated.
 
 ## Documentation
+
+Write pull request bodies and issues in Japanese by default. Pull request
+titles, branch names, and commit messages may remain in English.
 
 Update `README.md` when installation, prerequisites, supported profiles, or the
 top-level feature overview changes.

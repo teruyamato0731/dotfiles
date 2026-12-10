@@ -139,5 +139,5 @@ gh auth login -p ssh --web
 gh extension install nektos/gh-act
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
-git config --global --add include.path '~/.gitconfig.custom'
+git config --global --add include.path '~/.config/git/dotfiles.gitconfig'
 ```
