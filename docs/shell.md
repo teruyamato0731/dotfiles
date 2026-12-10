@@ -5,8 +5,9 @@ the symlinks and adds <code>~/dotfiles/bin</code> to PATH.
 
 ## Bash
 
-The installer links <code>~/.bashrc.custom</code> to
-<code>.config/bash/.bashrc.custom</code>. The file:
+mise links the Bash configuration directory to <code>~/.config/bash</code>
+and sources <code>~/.config/bash/config.bashrc</code> from its managed block
+in <code>~/.bashrc</code>. The file:
 
 - activates mise;
 - configures a prompt with the shortened ghq path and Git branch/status;

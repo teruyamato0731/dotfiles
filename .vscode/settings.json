@@ -1,6 +1,8 @@
 {
   "files.associations": {
     ".bashrc*": "shellscript",
-    ".gitconfig*": "properties"
+    "*.bashrc": "shellscript",
+    ".gitconfig*": "properties",
+    "*.gitconfig": "properties"
   }
 }

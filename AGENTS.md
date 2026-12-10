@@ -45,10 +45,10 @@ config selects the host task and adds host-specific declarative settings.
 * `.config/mise/tasks/`
 
   * Contains implementation tasks used by the bootstrap profiles.
-* `.config/bash/.bashrc.custom`
+* `.config/bash/config.bashrc`
 
   * Contains interactive Bash configuration and functions.
-* `.config/git/.gitconfig.custom`
+* `.config/git/config.gitconfig`
 
   * Contains shared Git configuration.
 * `.devcontainer/`

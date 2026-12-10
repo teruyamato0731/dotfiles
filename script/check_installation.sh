@@ -17,6 +17,27 @@ gh_bin="$("${mise}" -C "${HOME}" which gh)"
 test -x "${gh_bin}"
 "${gh_bin}" --version
 
+# The managed directories must resolve to the repository configuration.
+for config in bash/config.bashrc git/config.gitconfig git/delta.gitconfig; do
+  test "$(realpath -e -- "$HOME/.config/$config")" = "$(realpath -e -- "$repo/.config/$config")"
+done
+
+# Check the actual Bash startup and ensure reinstalling did not duplicate
+# the managed source command.
+test "$(grep -Fc -- 'source ~/.config/bash/config.bashrc' "$HOME/.bashrc")" -eq 1
+bash --noprofile --rcfile "$HOME/.bashrc" -ic \
+  '[[ "$GIT_PS1_SHOWDIRTYSTATE" == true ]] && declare -F gcd y lg >/dev/null'
+
+# Use an isolated Git config rather than changing the user's global config.
+git_config="$(mktemp)"
+trap 'rm -f -- "$git_config"' EXIT
+git config --file "$git_config" --add include.path \~/.config/git/config.gitconfig
+test "$(git config --file "$git_config" --get include.path)" = '~/.config/git/config.gitconfig'
+test "$(git config --file "$git_config" --includes --get init.defaultBranch)" = main
+test "$(git config --file "$git_config" --includes --get core.editor)" = 'code --wait'
+test "$(git config --file "$git_config" --includes --get core.pager)" = delta
+test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" = zdiff3
+
 bash "${repo}/script/check_completions.sh"
 bash "${repo}/script/check_nvim.sh"
 
