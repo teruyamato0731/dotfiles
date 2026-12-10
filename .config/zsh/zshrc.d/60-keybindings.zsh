@@ -45,3 +45,31 @@ _zle_lazygit() {
 
 zle -N lazygit-widget _zle_lazygit
 bindkey '^X^G' lazygit-widget
+
+# Ctrl+X Ctrl+E: edit the buffer in VISUAL/EDITOR and return without accepting.
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line
+
+# Widgets that launch terminal applications run before zle-line-finish.
+# Suspend the extended encoding around them without changing their behavior.
+if [[ $TERM_PROGRAM == WezTerm ]]; then
+  _zle_with_legacy_keys() {
+    _zle_extended_keys_off
+    {
+      zle ".dotfiles-$WIDGET" -f nolast -- "$@"
+    } always {
+      _zle_extended_keys_on
+    }
+  }
+
+  for _widget in edit-command-line gcd-widget git-wsw-widget yazi-widget \
+    lazygit-widget fzf-file-widget fzf-cd-widget fzf-history-widget \
+    fzf-tab-complete fzf-tab-debug; do
+    if zle -l "$_widget"; then
+      zle -A "$_widget" ".dotfiles-$_widget"
+      zle -N "$_widget" _zle_with_legacy_keys
+    fi
+  done
+  unset _widget
+fi

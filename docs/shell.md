@@ -27,6 +27,16 @@ in <code>~/.bashrc</code>. The file:
 These widgets are Bash's <code>bind -x</code> bindings, so they can change the
 current shell directory. The same actions are exposed as zsh ZLE widgets.
 
+## Command-line editing
+
+In zsh, Ctrl-X Ctrl-E opens the current buffer in the external editor and
+returns the edited buffer without executing it. Shift-Enter inserts a newline
+when the terminal supports a distinct key sequence. See the
+[zsh guide](zsh.md#multiline-command-editing).
+
+Bash retains its standard Ctrl-X Ctrl-E behavior in emacs mode: the edited
+command is executed when the editor exits successfully.
+
 ## Shared functions
 
 The functions in <code>.config/shell/functions.sh</code> are sourced by both

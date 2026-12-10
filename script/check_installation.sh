@@ -38,7 +38,20 @@ test "$(git config --file "$git_config" --includes --get core.editor)" = 'code -
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
 test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" = zdiff3
 
-bash "${repo}/script/check_completions.sh"
+# Check syntax and the final interactive keymap after all integrations load.
+zsh -n "$repo/.config/zsh/zshrc.d/30-zle.zsh"
+zsh -n "$repo/.config/zsh/zshrc.d/60-keybindings.zsh"
+TERM_PROGRAM=WezTerm zsh -ic '
+  [[ "$(bindkey "^X^E")" == *" edit-command-line" ]] &&
+  [[ "$(bindkey "\e[13;2u")" == *" insert-newline" ]] &&
+  [[ "$(bindkey "\e[27;2;13~")" == *" insert-newline" ]] &&
+  [[ "$(bindkey "^M")" == *" accept-line" ]] &&
+  [[ "$(bindkey "^R")" == *" fzf-history-widget" ]] &&
+  [[ "$(bindkey "^I")" == *" fzf-tab-complete" ]] &&
+  zle -l .dotfiles-edit-command-line .dotfiles-fzf-history-widget
+'
+
+bash "$repo/script/check_completions.sh"
 bash "${repo}/script/check_nvim.sh"
 
 if [[ "${profile}" == host ]]; then
