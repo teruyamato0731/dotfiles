@@ -22,7 +22,7 @@ allowing interactive concerns to be changed independently.
 | --- | --- |
 | <code>10-history.zsh</code> | Stores history under XDG state, shares history, ignores duplicate entries, and keeps 10,000 entries |
 | <code>20-completion.zsh</code> | Loads mise-generated completions, compinit, case-flexible matching, and fzf-tab previews |
-| <code>30-zle.zsh</code> | Sets emacs-style editing, history search arrows, word movement, word deletion, and multiline input |
+| <code>30-zle.zsh</code> | Sets emacs-style editing, history search arrows, word movement, and word deletion |
 | <code>40-environment.zsh</code> | Adds <code>~/.local/bin</code> and activates mise |
 | <code>50-integrations.zsh</code> | Loads fzf, fzf-tab, and the shared shell functions |
 | <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, lazygit, and external editor widgets |
@@ -41,8 +41,6 @@ The plugin repositories and revisions are pinned in
 | <code>Ctrl-X Ctrl-Y</code> | Launch Yazi and apply its final directory |
 | <code>Ctrl-X Ctrl-G</code> | Launch lazygit and apply its final repository directory on successful exit |
 | <code>Ctrl-X Ctrl-E</code> | Edit the command buffer in <code>VISUAL</code> or <code>EDITOR</code>; return without executing |
-| <code>Shift-Enter</code> | Insert a newline at the cursor (requires distinct terminal key encoding) |
-| <code>Enter</code> | Accept the command line as usual |
 | <code>Ctrl-W</code> | Delete the previous word |
 | <code>Alt-D</code> | Delete the next word |
 | <code>Ctrl-Left</code> / <code>Ctrl-Right</code> | Move one word backward or forward |
@@ -50,21 +48,9 @@ The plugin repositories and revisions are pinned in
 After a ZLE widget returns, the prompt is reset so that output from the
 interactive command does not corrupt the current prompt.
 
-### Multiline command editing
-
-Type a command, press <code>Ctrl-X Ctrl-E</code>, edit the temporary file in
-the configured editor, then save and exit. zsh's standard
-<code>edit-command-line</code> widget returns the edited text to the prompt;
-press Enter to execute it. The default editor remains <code>edit</code>.
-
-Shift-Enter inserts a newline at the current cursor position without
-accepting the buffer. In WezTerm, zsh requests xterm modifyOtherKeys level 1
-during ZLE input and restores legacy encoding before commands or the
-configured interactive editor and selector widgets run. WezTerm's existing
-Kitty protocol setting is unchanged. Other terminals must send a distinct
-Shift-Enter sequence (CSI 13;2u or CSI 27;2;13~). If a terminal sends the
-same sequence as Enter, Shift-Enter cannot be distinguished; use
-<code>Ctrl-V Ctrl-J</code> to insert a literal newline instead.
+The standard <code>edit-command-line</code> widget supports multiline command
+buffers. Save and exit the editor to return the edited text to the prompt,
+then press Enter to execute it. The default editor remains <code>edit</code>.
 
 ## Completion and history
 
