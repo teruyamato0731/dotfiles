@@ -23,8 +23,8 @@ fi
 bash "${repo}/install.sh" "${profile}"
 # Simulate the previous managed Bash block before reinstalling. Keep its
 # marker intact so this exercises mise's in-place block update on upgrade.
-test "$(grep -Fc -- 'source ~/.config/bash/config.bashrc' "$HOME/.bashrc")" -eq 1
-sed -i 's|~/.config/bash/config.bashrc|~/.bashrc.custom|g' "$HOME/.bashrc"
+test "$(grep -Fc -- 'source ~/.config/bash/dotfiles.bashrc' "$HOME/.bashrc")" -eq 1
+sed -i 's|~/.config/bash/dotfiles.bashrc|~/.bashrc.custom|g' "$HOME/.bashrc"
 
 printf 'Re-run installer to verify idempotency (%s)\n' "${profile}"
 bash "${repo}/install.sh" "${profile}"

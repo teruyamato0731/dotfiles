@@ -1,12 +1,12 @@
 # Git configuration and helpers
 
 The custom Git configuration is stored in
-<code>.config/git/config.gitconfig</code>. mise links the Git configuration directory to <code>~/.config/git</code>.
+<code>.config/git/dotfiles.gitconfig</code>. mise links the Git configuration directory to <code>~/.config/git</code>.
 The installer prints the include
 command after setup; run it once if the file is not already included:
 
 ~~~bash
-git config --global --add include.path '~/.config/git/config.gitconfig'
+git config --global --add include.path '~/.config/git/dotfiles.gitconfig'
 ~~~
 
 Verify the include with:

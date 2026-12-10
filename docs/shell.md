@@ -6,7 +6,7 @@ the symlinks and adds <code>~/dotfiles/bin</code> to PATH.
 ## Bash
 
 mise links the Bash configuration directory to <code>~/.config/bash</code>
-and sources <code>~/.config/bash/config.bashrc</code> from its managed block
+and sources <code>~/.config/bash/dotfiles.bashrc</code> from its managed block
 in <code>~/.bashrc</code>. The file:
 
 - activates mise;

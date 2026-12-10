@@ -50,8 +50,8 @@ if command -v mise >/dev/null 2>&1; then
 fi
 ''' }
 "~/.bashrc/custom" = { block = '''
-if [ -f ~/.config/bash/config.bashrc ]; then
-  source ~/.config/bash/config.bashrc
+if [ -f ~/.config/bash/dotfiles.bashrc ]; then
+  source ~/.config/bash/dotfiles.bashrc
 fi
 ''' }
 "~/.zshenv" = "~/dotfiles/.config/zsh/.zshenv"
