@@ -2,18 +2,34 @@
 
 The custom Git configuration is stored in
 <code>.config/git/dotfiles.gitconfig</code>. mise links the Git configuration directory to <code>~/.config/git</code>.
-The installer prints the include
-command after setup; run it once if the file is not already included:
+After installation, run the personal setup task manually in a new shell:
 
 ~~~bash
-git config --global --add include.path '~/.config/git/dotfiles.gitconfig'
+mise -C "$HOME" run setup
 ~~~
+
+It adds the literal `~/.config/git/dotfiles.gitconfig` to the global
+`include.path` only if missing, preserving existing entries. The literal
+tilde keeps the include portable across home directories. Git configuration
+read errors stop the task rather than being treated as missing entries.
 
 Verify the include with:
 
 ~~~bash
 git config --global --get-all include.path
 ~~~
+
+## Author identity
+
+Set your Git author identity yourself when needed:
+
+~~~bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+~~~
+
+The setup task does not change either setting. Use project-local Git
+configuration instead if different projects need different identities.
 
 ## Defaults
 
@@ -33,8 +49,14 @@ The helper resolves `gh` through `PATH` rather than using an
 absolute executable path, so it remains valid across mise-managed
 version upgrades.
 
-Run `gh auth login` to authenticate. Running `gh auth setup-git`
-is unnecessary because the credential helper is already configured.
+The manual setup task checks the active account on github.com with
+`gh auth status --hostname github.com --active`. If authentication is
+unavailable or invalid, it runs
+`gh auth login --hostname github.com --git-protocol ssh --web`.
+Follow the interactive prompts, including any SSH key prompts. If the active
+account is valid, login is skipped and its existing configuration is kept.
+Running `gh auth setup-git` is unnecessary because the credential helper
+is already configured.
 
 ## Aliases
 

@@ -33,6 +33,19 @@ The host task depends on the dev task and adds fonts, tio and WezTerm.
 Running it directly does not activate the host configuration or apply
 mise's declarative bootstrap resources.
 
+## Personal setup
+
+After installation, run the following command manually in a new shell:
+
+```bash
+mise -C "$HOME" run setup
+```
+
+This interactive task registers the shared Git configuration and authenticates
+with GitHub CLI when needed. Neither bootstrap profile, the installer, nor
+Docker and Dev Container builds run it automatically. See the
+[Git guide](git.md) for the details and optional author identity settings.
+
 ## Tool groups
 
 The main groups installed by this repository are:
@@ -111,7 +124,7 @@ These commands are available through the mise-managed PATH:
 
 | Command | Usage |
 | --- | --- |
-| <code>gg [QUERY]</code> | Search the authenticated user's GitHub repositories and clone the selected repository with ghq. Run <code>gh auth login</code> first. |
+| <code>gg [QUERY]</code> | Search the authenticated user's GitHub repositories and clone the selected repository with ghq. Authenticate first using the personal setup task or <code>gh auth login</code>. |
 | <code>gsw [QUERY]</code> | Select a local or remote branch and switch to it. Press <code>Ctrl-Q</code> to create a new branch from the current query. |
 | <code>git wsw [QUERY]</code> | Select a remote branch, create a sibling worktree, and open it in VS Code. Existing worktrees are reused. |
 | <code>rgf [QUERY...]</code> | Interactively search files with ripgrep and fzf, preview the selected line with bat, and press <code>Ctrl-O</code> to open it in VS Code. |
@@ -132,7 +145,8 @@ The remaining tools keep their upstream command-line interfaces:
 - Use <code>btm</code> for an interactive resource monitor.
 - Use <code>uv</code> for Python environments and package execution.
 - Use <code>act</code> to run GitHub Actions locally when Docker access is
-  available.
+  available. mise installs the standalone binary; no gh-act extension is
+  required.
 - Use <code>yazi</code> or the <code>y</code> wrapper for terminal file
   management.
 

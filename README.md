@@ -134,10 +134,17 @@ See the [documentation index](docs/README.md) for the complete guide list.
 
 ## After Installation
 
+Start a new shell and run the personal setup task manually:
+
 ```bash
-gh auth login -p ssh --web
-gh extension install nektos/gh-act
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-git config --global --add include.path '~/.config/git/dotfiles.gitconfig'
+mise -C "$HOME" run setup
 ```
+
+It adds the shared Git configuration include if missing and starts browser-based
+GitHub CLI authentication with SSH selected as the Git protocol if no valid
+active account exists.
+The task is interactive and is not run by the installer or bootstrap,
+including Docker builds and Dev Container creation.
+
+Set your Git author identity separately if needed. See the
+[Git guide](docs/git.md) for details.
