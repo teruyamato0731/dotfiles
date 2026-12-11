@@ -38,8 +38,8 @@ zstyle ':fzf-tab:complete:(cat|bat):*' fzf-preview \
 zstyle ':fzf-tab:complete:cd:*' fzf-preview \
   'eza --tree --level=2 --icons --color=always "$realpath"'
 
-zstyle ':fzf-tab:complete:export:*' fzf-preview 'print -r -- "${(P)word}"'
-zstyle ':fzf-tab:complete:unset:*' fzf-preview 'print -r -- "${(P)word}"'
+zstyle ':fzf-tab:complete:(-parameter-|-brace-parameter-|export|unset):*' \
+  fzf-preview 'print -r -- "${(P)word}"'
 
 zstyle ':fzf-tab:complete:mise:*' fzf-preview \
   'command zsh -f "$ZDOTDIR/previews/mise.zsh" "$word" "${desc-}" "${realpath-}" "${words[@]}"'
