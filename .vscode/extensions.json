@@ -1,6 +1,9 @@
 {
   "recommendations": [
     "tombi-toml.tombi",
-    "ms-vscode-remote.remote-containers"
+    "timonwong.shellcheck",
+    "yzhang.markdown-all-in-one",
+    "ms-vscode-remote.remote-containers",
+    "docker.docker"
   ]
 }
