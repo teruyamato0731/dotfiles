@@ -4,11 +4,24 @@
 # - The first argument to the function ($1) is the base path to start traversal
 # - See the source code (completion.{bash,zsh}) for the details.
 _fzf_compgen_path() {
-  # $1 が "." の場合は引数として渡さない
-  if [ "$1" = "." ]; then
-    fd --hidden --exclude '.git' .
+  local completion_command
+  local -a type_opts=()
+
+  if [ -n "${ZSH_VERSION-}" ]; then
+    # fzf's zsh completion exposes cmd_word through dynamic scope.
+    completion_command="${cmd_word-}"
   else
-    fd --hidden --exclude '.git' . "$1"
+    completion_command="${COMP_WORDS[0]-}"
+  fi
+
+  case "$completion_command" in
+    cat|bat) type_opts=(--type f) ;;
+  esac
+
+  if [ "$1" = "." ]; then
+    fd "${type_opts[@]}" --hidden --exclude '.git' .
+  else
+    fd "${type_opts[@]}" --hidden --exclude '.git' . "$1"
   fi
 }
 

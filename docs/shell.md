@@ -68,6 +68,14 @@ fzf uses fd for candidate generation and bat/eza for previews:
 | <code>FZF_CTRL_T_OPTS</code> | Preview files with bat or directories with eza |
 | <code>FZF_ALT_C_OPTS</code> | Preview directory trees with eza |
 
+For fzf's fuzzy path completion (type `**` and press Tab), `cat` and
+`bat` offer regular files only, while other commands retain their usual
+path candidates. For example, `cat src/**` searches under `src/`.
+Directory completion for commands such as `cd`, hidden file handling,
+.git exclusion, and multiple selection are unchanged. This also applies
+to the mise-provided cat alias when fzf identifies the command as cat or
+bat. Normal Tab completion, Ctrl-T, and Alt-C are not affected.
+
 In zsh, fzf-tab supplies completion menus with the same reverse layout and
 previews for files, directories, <code>cat</code>/<code>bat</code>,
 <code>export</code>, and <code>unset</code>. Completion matching is

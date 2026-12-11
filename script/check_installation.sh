@@ -48,6 +48,42 @@ TERM_PROGRAM=WezTerm zsh -ic '
   (( ${precmd_functions[(Ie)_dotfiles_wezterm_tab_context]} ))
 '
 
+# Check the shared fzf candidate generator in both shells with the installed fd.
+bash -n "${repo}/.config/shell/fzf.sh"
+zsh -n "${repo}/.config/shell/fzf.sh"
+(
+  fixture="$(mktemp -d)"
+  trap 'rm -rf -- "$fixture"' EXIT
+  fd_bin="$("${mise}" -C "${HOME}" which fd)"
+  export PATH="${fd_bin%/*}:${PATH}"
+  cd "$fixture"
+  mkdir -p src/dir .git
+  touch 'src/日本 語.txt' src/.hidden .git/ignored
+  for shell in bash zsh; do
+    "$shell" -c '
+      source "$1"
+      candidates() {
+        local cmd_word="$1"
+        COMP_WORDS=("$1")
+        _fzf_compgen_path "$2" | sort
+      }
+      for base in . src; do
+        args=(--hidden --exclude .git .)
+        [ "$base" = . ] || args+=("$base")
+        files="$(fd --type f "${args[@]}" | sort)"
+        paths="$(fd "${args[@]}" | sort)"
+        [ "$files" != "$paths" ] || exit 1
+        for cmd in cat bat; do
+          [ "$(candidates "$cmd" "$base")" = "$files" ] || exit 1
+        done
+        for cmd in code nvim ""; do
+          [ "$(candidates "$cmd" "$base")" = "$paths" ] || exit 1
+        done
+      done
+    ' "$shell" "${repo}/.config/shell/fzf.sh"
+  done
+)
+
 bash "${repo}/script/check_completions.sh"
 bash "${repo}/script/check_nvim.sh"
 
