@@ -42,6 +42,9 @@ test "$(git config --file "$git_config" --includes --get core.editor)" = 'code -
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
 test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" = zdiff3
 
+# Check the zsh completion configuration syntax.
+zsh -n "${repo}/.config/zsh/zshrc.d/20-completion.zsh"
+
 # Verify the external editor binding after all zsh integrations load.
 zsh -ic '[[ "$(bindkey "^X^E")" == *" edit-command-line" ]]'
 
