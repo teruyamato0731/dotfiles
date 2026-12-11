@@ -1,86 +1,63 @@
-# Bash, zsh, and fzf
+# Bash・zsh・fzf
 
-The repository shares interactive helpers between Bash and zsh. mise manages
-the symlinks and adds <code>~/dotfiles/bin</code> to PATH.
+Bash と zsh は共通のシェル関数・fzf 設定を使用します。mise が設定のリンクと `~/dotfiles/bin` の PATH 追加を管理します。
 
 ## Bash
 
-mise links the Bash configuration directory to <code>~/.config/bash</code>
-and sources <code>~/.config/bash/dotfiles.bashrc</code> from its managed block
-in <code>~/.bashrc</code>. The file:
+mise は `.config/bash` を `~/.config/bash` にリンクし、管理ブロックを介して `~/.bashrc` から `~/.config/bash/dotfiles.bashrc` を読み込みます。
 
-- activates mise;
-- configures a prompt with the shortened ghq path and Git branch/status;
-- loads fzf's Bash integration and fd-based completion;
-- loads the shared functions from <code>.config/shell/functions.sh</code>;
-- installs the custom widgets listed below.
+- mise を有効化。
+- ghq パスを短縮し、Git のブランチ・状態を含むプロンプトを設定。
+- fzf の Bash 統合と fd による補完を読み込む。
+- `.config/shell/functions.sh` の共通関数とキーバインドを読み込む。
 
-### Bash keybindings
+### 共通キーバインド
 
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| <code>Ctrl-O</code> | Run <code>gcd</code> to select a ghq repository |
-| <code>Ctrl-]</code> | Run <code>git wsw</code> to select a worktree |
-| <code>Ctrl-X Ctrl-Y</code> | Run <code>y</code> and follow Yazi's final directory |
-| <code>Ctrl-X Ctrl-G</code> | Run <code>lg</code> and follow lazygit's final repository directory |
+| Ctrl+O | `gcd`：ghq リポジトリ選択 |
+| Ctrl+] | `git wsw`：worktree 選択 |
+| Ctrl+X Ctrl+Y | `y`：Yazi の終了ディレクトリへ移動 |
+| Ctrl+X Ctrl+G | `lg`：lazygit の最終リポジトリへ移動 |
 
-These widgets are Bash's <code>bind -x</code> bindings, so they can change the
-current shell directory. The same actions are exposed as zsh ZLE widgets.
+Bash は bind -x、zsh は ZLE ウィジェットを使います。gcd・y・lg は現在のシェルで移動できますが、git wsw は worktree を VS Code で開く外部コマンドであり、親シェルの cwd は変更しません。
+zsh の設定・追加キーは [zsh](zsh.md) を参照してください。
 
-## Command-line editing
+旧配置の `~/.bashrc.custom` は自動削除されません。再インストールで既存の mise 管理ブロックを更新します。旧リンクは dotfiles 管理のものか確認し、独自設定をバックアップしてから必要に応じて整理してください。[移行手順（PR #60）](https://github.com/teruyamato0731/dotfiles/pull/60) を参照してください。
 
-In zsh, Ctrl-X Ctrl-E opens the command buffer in the configured external
-editor (VISUAL or EDITOR). After saving and exiting, the edited text returns
-to the command line without executing it. Press Enter to execute it.
-Multiline commands can be edited in the same way.
+## コマンドライン編集
 
-Bash retains its standard Ctrl-X Ctrl-E behavior in emacs mode: the edited
-command is executed when the editor exits successfully.
+zsh の Ctrl+X Ctrl+E は VISUAL または EDITOR で入力バッファ（複数行も可）を編集します。保存して終了すると入力欄に戻り、Enter を押すまで実行しません。
+Bash の emacs モードでは標準の Ctrl+X Ctrl+E のままであり、エディタが正常終了すると編集内容を実行します。
 
-## Shared functions
+## 共通関数
 
-The functions in <code>.config/shell/functions.sh</code> are sourced by both
-shells:
+- `gcd`：リポジトリの README を bat、ディレクトリツリーを eza でプレビュー。
+- `y`：一時 cwd ファイルを利用し、Yazi の終了ディレクトリに移動。[Yazi](yazi.md) 参照。
+- `lg`：正常終了時に有効な最終ディレクトリがあれば移動。[lazygit](lazygit.md) 参照。
+- WSL では BROWSER を Windows ブラウザに設定し、open を explorer.exe に委譲。
 
-- <code>gcd</code> previews repository READMEs with bat and directory trees
-  with eza.
-- <code>y</code> creates a temporary cwd file, launches Yazi, and changes the
-  current shell directory when Yazi exits in a different directory.
-- <code>lg</code> launches lazygit and applies its final repository directory
-  on successful exit when a valid directory is reported; see the
-  [lazygit guide](lazygit.md).
-- On WSL, <code>BROWSER</code> points to the Windows browser and
-  <code>open</code> delegates to <code>explorer.exe</code>.
+設定変更後は `exec bash` または `exec zsh` で新しいシェルを起動します。
 
-Use <code>exec bash</code> or <code>exec zsh</code> after changing a shell
-configuration file to start a fresh interactive shell.
+## fzf の統合
 
-## fzf integration
+fd で候補を生成し、bat・eza でプレビューします。
 
-fzf uses fd for candidate generation and bat/eza for previews:
-
-| Variable | Value or purpose |
+| 変数 | 用途 |
 | --- | --- |
-| <code>FZF_DEFAULT_COMMAND</code> | Files from fd, including hidden files except <code>.git</code> |
-| <code>FZF_CTRL_T_COMMAND</code> | Files from fd, including hidden files except <code>.git</code> |
-| <code>FZF_ALT_C_COMMAND</code> | Directories from fd, including hidden directories except <code>.git</code> |
-| <code>FZF_DEFAULT_OPTS</code> | 70% height, reverse layout, and a border |
-| <code>FZF_CTRL_T_OPTS</code> | Preview files with bat or directories with eza |
-| <code>FZF_ALT_C_OPTS</code> | Preview directory trees with eza |
+| `FZF_DEFAULT_COMMAND` | fd による通常ファイル一覧（隠しファイルを含む、.git 除外） |
+| `FZF_CTRL_T_COMMAND` | fd によるパス一覧（隠し項目を含む、.git 除外） |
+| `FZF_ALT_C_COMMAND` | fd によるディレクトリ一覧（隠し項目を含む、.git 除外） |
+| `FZF_DEFAULT_OPTS` | 高さ70%、reverse レイアウト、枠線 |
+| `FZF_CTRL_T_OPTS` | ファイルは bat、ディレクトリは eza でプレビュー |
+| `FZF_ALT_C_OPTS` | eza でディレクトリツリーを表示 |
 
-For fzf's fuzzy path completion (type `**` and press Tab), `cat` and
-`bat` offer regular files only, while other commands retain their usual
-path candidates. For example, `cat src/**` searches under `src/`.
-Directory completion for commands such as `cd`, hidden file handling,
-.git exclusion, and multiple selection are unchanged. This also applies
-to the mise-provided cat alias when fzf identifies the command as cat or
-bat. Normal Tab completion, Ctrl-T, and Alt-C are not affected.
+`**` + Tab の fuzzy パス補完では cat・bat の候補だけを通常ファイルに限定します。
+例：`cat src/**` + Tab は src 配下のファイルを検索します。
+cd のディレクトリ補完、その他のパス補完、隠し項目、.git の除外、複数選択、エスケープは従来どおりです。fd の ignore 規則も適用されます。
+Bash の COMP_WORDS、fzf v0.75.0 の zsh の cmd_word でコマンドを識別し、cat・bat に完全一致する場合に適用します（mise の cat エイリアスも cat または bat と認識された場合に対象）。絶対パスや独自ラッパーは対象外です。
 
-In zsh, fzf-tab supplies completion menus with the same reverse layout and
-previews for files, directories, <code>cat</code>/<code>bat</code>,
-<code>export</code>, and <code>unset</code>. Completion matching is
-case-flexible and treats separators such as dots, underscores, and hyphens
-helpfully.
+通常の Tab、Ctrl+T、Alt+C はこの絞り込みの対象外です。
+zsh の fzf-tab は通常補完メニュー、ファイル・ディレクトリ・cat/bat・export/unset のプレビューを提供します。大文字小文字や区切り文字の柔軟なマッチングを利用できます。詳細は [zsh](zsh.md) を参照してください。
 
-For the individual interactive commands, see
-[CLI tools and common workflows](tools.md).
+CLI ごとの操作は [ツール管理](tools.md) を参照してください。

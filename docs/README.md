@@ -1,20 +1,18 @@
-# Documentation
+# ドキュメント
 
-This directory contains the detailed usage guides for the tools and shell
-workflows configured by this repository.
+インストール・プロファイル選択は [README](../README.md) を参照してください。
+このディレクトリでは用途別に操作方法、設定方針、制約を説明します。
 
-## Guides
+| ガイド | 内容 |
+| --- | --- |
+| [ツール管理・CLI](tools.md) | bootstrap、個人設定、ツール、エイリアス、VS Code |
+| [Bash・zsh・fzf](shell.md) | 共通のシェル操作・補完 |
+| [Git](git.md) | include、認証、エイリアス、worktree |
+| [zsh](zsh.md) | 起動順序、ZLE、補完、履歴 |
+| [WezTerm・Docker](wezterm.md) | タブ・ペイン、接続、リンク |
+| [Neovim](nvim.md) | エディタ操作、LSP、プラグイン管理 |
+| [Yazi](yazi.md) | ファイル管理、プレビュー、オープナー |
+| [lazygit](lazygit.md) | 終了操作、差分表示 |
 
-- [CLI tools and common workflows](tools.md)
-- [Bash, zsh, and fzf](shell.md)
-- [Git configuration and helpers](git.md)
-- [WezTerm and Docker integration](wezterm.md)
-- [Neovim](nvim.md)
-- [Yazi](yazi.md)
-- [lazygit](lazygit.md)
-- [zsh configuration details](zsh.md)
-
-The installation and profile selection instructions remain in the
-[repository README](../README.md). The configuration files under
-<code>.config/</code> are the source of truth when a guide and an example
-drift apart.
+説明と実装に差異がある場合は `.config/` 以下の設定・スクリプトを正とします。
+開発・変更時は [AGENTS.md](../AGENTS.md) を参照してください。

@@ -1,84 +1,58 @@
 # Yazi
 
-Yazi is installed through mise and configured in
-<code>.config/yazi</code>. Start it directly with <code>yazi</code>, or use
-the shell wrapper:
+mise で導入し、`.config/yazi` で設定します。yazi を直接起動するか、共通シェル関数 y を利用します。
 
 ~~~bash
 y
 ~~~
 
-The <code>y</code> function passes through its arguments, writes the final
-working directory to a temporary file, and changes the current shell to that
-directory after Yazi exits. Starting <code>yazi</code> directly does not
-change the parent shell's directory.
+y は引数を Yazi に渡し、一時ファイルに終了時の作業ディレクトリを記録して、終了後に現在のシェルを移動します。yazi の直接起動では親シェルの cwd は変化しません。
 
-## Display and preview
+## 表示とプレビュー
 
-The repository configuration:
+- 隠しファイルを表示。
+- 自然順、ディレクトリ優先の並び順。
+- 行表示にファイルサイズを表示。
+- ペイン比率 [1, 4, 3]、プレビュー最大1000×1000ピクセル、タブ幅2。
+- Monokai Extended の構文テーマ。
+- 編集対象の既定エディタは EDITOR。
 
-- shows hidden files;
-- sorts naturally, with directories first;
-- displays file sizes in the line mode;
-- uses the preview ratio <code>[1, 4, 3]</code>;
-- allows previews up to 1000 pixels in width and height;
-- uses two-space tabs in previews;
-- uses the Monokai Extended syntax theme;
-- opens editable files with the <code>EDITOR</code> environment variable by default.
+ヘッダーにはユーザー名、Git 内ではブランチ名または短縮コミットを表示します。ステータス行にはホバー項目の所有者・グループを表示します。
 
-The header shows the current user and, when inside a Git repository, the
-current branch or short commit. The status line shows the owner and group of
-the hovered entry.
+## キーバインド
 
-## Custom keybindings
-
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| <code>Enter</code> | Enter a directory or open the hovered file |
-| <code>Right</code> | Enter a directory, or focus the file preview |
-| <code>Left</code> | Leave preview focus, or leave the current directory |
-| <code>Esc</code> | Clear Yazi's current state |
-| <code>q</code> | Quit and follow the final directory when launched with <code>y</code> |
-| <code>Q</code> / <code>Ctrl-Q</code> | Quit without changing the shell directory |
-| <code>Ctrl-O</code> | Open the current directory in VS Code |
-| <code>Shift-O</code> | Open selected or hovered items with an interactive opener menu |
-| <code>?</code> / <code>~</code> / <code>F1</code> | Open help |
-| <code>1</code> ... <code>5</code> | Switch to, or create, tabs 1 through 5 |
-| <code>g h</code> | Go to the home directory |
-| <code>g q</code> | Go to <code>~/ghq/github.com</code> |
-| <code>g r</code> | Go to the root of the current Git repository |
+| Enter | ディレクトリに入る／ホバーファイルを開く |
+| Right | ディレクトリに入る／ファイルプレビューを拡大 |
+| Left | プレビュー拡大解除／親ディレクトリへ移動 |
+| Esc | Yazi の現在の状態を解除 |
+| q | 終了（y で起動した場合は終了ディレクトリへ移動） |
+| Q / Ctrl+Q | シェルのディレクトリを変えず終了 |
+| Ctrl+O | 現在のディレクトリを VS Code で開く |
+| Shift+O | 選択・ホバー項目を開く方法をメニューで選択 |
+| ? / ~ / F1 | ヘルプ |
+| 1 ～ 5 | タブ切替・必要なら作成 |
+| g h | ホーム |
+| g q | ~/ghq/github.com |
+| g r | Git ルート |
 
-The right-arrow preview action changes the ratio to emphasize the preview
-pane. The left-arrow action restores the normal ratio before leaving the
-directory.
+Right のプレビュー操作はペイン比率を [1, 2, 5] に変更します。拡大中の Left は通常比率への復帰のみを行い、通常表示で Left を押すと親ディレクトリへ移動します。
 
-## Opening files
+## ファイルを開く
 
-Enter keeps the existing smart-enter behavior: enter a hovered directory or
-open a hovered file using its default opener. For files whose open rule uses
-the edit opener, the first choice remains <code>${EDITOR:-nano}</code>.
+Enter は smart-enter により、ディレクトリへ入るかホバーファイルを既定のオープナーで開きます。
+edit オープナーが適用されるファイルの既定は `${EDITOR:-nano}` です。
+Shift+O の対話メニューでは Default editor、Microsoft Edit、Neovim、VS Code を選択できます。前三者は端末内で実行し終了まで Yazi を待機させ、VS Code は別に起動します。ファイル種別ごとの open rules は維持するため、すべてのファイルに4候補が出るわけではありません。
+Ctrl+O はホバー項目に関係なく現在のディレクトリを開きます。code CLI が必要です。
 
-Press Shift-O to choose an opener interactively. For editable files, the
-choices include Default editor, Microsoft Edit, Neovim, and VS Code.
-The first three run in the terminal and block Yazi until the editor exits;
-VS Code opens separately. Other file types retain their existing opener
-rules and may offer different choices.
+manager の ? は逆方向検索の代わりにヘルプを開きます。検索は /、前の一致への移動は N を使えます。標準の ~・F1 も維持しています。
 
-Ctrl-O opens the current directory in VS Code regardless of the hovered
-item. The <code>code</code> CLI must be available.
+## ローカルプラグイン
 
-In the manager, <code>?</code> opens help instead of starting a backward
-find. Use <code>/</code> to start a find and <code>N</code> to move to the
-previous match. The standard <code>~</code> and <code>F1</code> help
-bindings remain available.
+- smart-enter：ホバー項目に応じ enter/open を選択。
+- focused-preview：プレビュー強調比率の切替。
+- smart-switch：不足するタブを現在のディレクトリに作成して切替。
+- git-root：Git ルートを取得し、管理外なら警告。
 
-## Plugins
-
-The local plugins provide the behavior used by the keybindings:
-
-- <code>smart-enter</code> chooses enter or open based on the hovered entry.
-- <code>focused-preview</code> toggles the focused preview ratio.
-- <code>smart-switch</code> creates missing tabs at the current directory
-  before switching to the requested tab.
-- <code>git-root</code> resolves the repository root with Git and warns when
-  the current directory is not inside a repository.
+終了操作は [lazygit](lazygit.md) と統一しています。

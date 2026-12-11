@@ -1,61 +1,42 @@
 # lazygit
 
-Start lazygit with either command:
+以下のいずれかで起動します。
 
 ~~~bash
 lazygit
 lg
 ~~~
 
-The <code>lg</code> shell function is available in Bash and zsh and passes
-arguments through to lazygit. Unlike the standalone <code>lazygit</code>
-command, it can update the current shell's working directory on exit.
-The standard in-app help remains available with <code>?</code>.
+lg は Bash・zsh 共通関数で、引数を lazygit に渡します。直接起動と異なり、終了時に現在のシェルの cwd を変更できます。アプリ内の標準ヘルプは ? です。
 
-## Directory switching and shortcuts
+## ディレクトリ移動と終了
 
-Run <code>lg</code> or press <code>Ctrl-X Ctrl-G</code> at an interactive Bash
-or zsh prompt. After switching repositories or worktrees in lazygit, quit
-with <code>q</code> to follow the final repository directory in the shell.
-Use <code>Shift-Q</code> or <code>Ctrl-Q</code> to quit without changing the
-shell directory. This matches the exit shortcuts in [Yazi](yazi.md).
+対話シェルから lg または Ctrl+X Ctrl+G で起動します。リポジトリや worktree を切り替えた後、q で終了すると最終リポジトリへ移動します。Q（Shift+Q）または Ctrl+Q は元のディレクトリを維持します。[Yazi](yazi.md) と同じ終了操作です。
 
-The wrapper uses lazygit's
-[LAZYGIT_NEW_DIR_FILE](https://github.com/jesseduffield/lazygit/blob/v0.66.3/README.md#changing-directory-on-exit)
-mechanism with a unique temporary file per invocation. It removes the file
-on normal return, changes directory only on successful exit when a valid
-new directory is reported, and preserves lazygit's exit status unless the
-directory change fails.
+ラッパーは [LAZYGIT_NEW_DIR_FILE](https://github.com/jesseduffield/lazygit/blob/v0.66.3/README.md#changing-directory-on-exit) と呼び出しごとの一時ファイルを使用します。通常の復帰時にファイルを削除し、正常終了かつ有効なディレクトリが通知された場合だけ移動します。ディレクトリ移動自体が失敗しない限り lazygit の終了コードを維持します。
 
-WezTerm's <code>Ctrl-Shift-G</code> shortcut is separate: it starts lazygit
-in a new tab and does not change the original shell's directory. See
-[WezTerm and Docker integration](wezterm.md).
+WezTerm の Ctrl+Shift+G は別の操作で、新規タブで lazygit を起動するため元のシェルの cwd は変更しません。[WezTerm](wezterm.md) 参照。
 
-## UI settings
+## UI 設定
 
-The configuration in <code>.config/lazygit/config.yml</code>:
+`.config/lazygit/config.yml` の主な設定：
 
-| Setting | Effect |
+| 設定 | 効果 |
 | --- | --- |
-| <code>language: ja</code> | Uses Japanese UI text |
-| <code>nerdFontsVersion: 3</code> | Uses Nerd Font v3 glyph mappings |
-| <code>showNumstatInFilesView: true</code> | Shows added and removed line counts in the files view |
-| <code>showDivergenceFromBaseBranch: arrowAndNumber</code> | Shows both direction and count of branch divergence |
-| <code>showWholeGraph: true</code> | Keeps the complete commit graph in the log |
+| language: ja | 日本語 UI |
+| nerdFontsVersion: 3 | Nerd Font v3 のグリフ |
+| showNumstatInFilesView: true | ファイル一覧の追加・削除行数 |
+| showDivergenceFromBaseBranch: arrowAndNumber | 基準ブランチとの差分方向・数 |
+| showWholeGraph: true | ログにコミットグラフ全体を表示 |
 
-## Git pagers
+ファイル編集・オープンには VS Code を利用します。リンクは BROWSER が設定されていればそれを、なければ xdg-open を使用します。クリップボードコピーは OSC 52 を端末に送信するため、端末側の対応が必要です。
 
-Two custom pagers are configured:
+## Git ページャ
 
-| Mode | Command |
+| モード | コマンド |
 | --- | --- |
-| Normal | <code>delta --dark --paging=never</code> |
-| Side-by-side | <code>delta --dark --paging=never --side-by-side</code> |
+| 通常 | `delta --dark --paging=never` |
+| 左右並列 | `delta --dark --paging=never --side-by-side` |
 
-Both modes use dark colors and let lazygit own the paging lifecycle. Select
-the pager using lazygit's pager action; the available action and key are
-shown in the in-app key hints for the installed version.
-
-The delta binary is managed by mise. If a pager fails, verify that delta is
-available with <code>mise which delta</code> and inspect
-<code>.config/lazygit/config.yml</code>.
+どちらもダーク表示でページングは lazygit が担当します。ページャ切替操作はインストール済みバージョンのアプリ内キーガイドで確認してください。
+delta は mise 管理です。失敗時は `mise which delta` と `.config/lazygit/config.yml` を確認してください。

@@ -1,63 +1,51 @@
-# WezTerm and Docker integration
+# WezTerm・Docker 連携
 
-WezTerm is installed by the <code>host</code> profile. Use that profile on a
-physical Ubuntu host:
+WezTerm は物理 Ubuntu ホスト向けの host プロファイルで導入します。
 
 ~~~bash
 ~/dotfiles/install.sh host
 ~~~
 
-The <code>dev</code> profile installs the shared CLI environment but does not
-install the host-only WezTerm package or fonts. The configuration lives in
-<code>.config/wezterm</code> and is linked to
-<code>~/.config/wezterm</code>.
+dev は共有 CLI 環境のみを導入し、WezTerm・フォントを含みません。設定は `.config/wezterm` から `~/.config/wezterm` にリンクします。
 
-## Default terminal on Ubuntu
+## Ubuntu の既定端末
 
-The `host` profile also links `~/.config/ubuntu-xdg-terminals.list` to
-select WezTerm as the preferred terminal for `xdg-terminal-exec` (including
-Ubuntu's default terminal shortcut). The `dev` profile does not manage this file.
+host は `~/.config/ubuntu-xdg-terminals.list` をリンクし、xdg-terminal-exec（Ubuntu の端末ショートカットを含む）の優先端末を WezTerm に設定します。dev は管理しません。
+既存の非管理ファイルがある場合は内容を確認し、バックアップへ移動してから host を適用してください。
 
-If the file already exists and is not managed by mise, review its contents
-and move it to a backup location before applying the host profile. To check
-the selected terminal on an Ubuntu desktop, run:
-
-```bash
+~~~bash
 xdg-terminal-exec --print-id
-```
+~~~
 
-The expected desktop entry is `org.wezfurlong.wezterm.desktop`.
+期待する desktop entry は `org.wezfurlong.wezterm.desktop` です。
 
-## Window defaults
+## ウィンドウ設定
 
-- New windows start at 150 columns by 40 rows and are maximized at startup.
-- The configured font is Moralerspace Neon HW at size 12 with a 1.1 line
-  height.
-- The color scheme is Humanoid dark (base16).
-- Scrollback is 100,000 lines, the scroll bar is enabled, and audible bells
-  are disabled.
-- Kitty keyboard protocol support is enabled.
+- 初期サイズは150列×40行、起動時に最大化。
+- Moralerspace Neon HW、サイズ12、行間1.1。
+- Humanoid dark (base16)、fancy tab bar。
+- スクロールバック100,000行、スクロールバー有効、ベル無効。
+- Kitty keyboard protocol を有効化。
 
-## Keybindings
+## キーバインド
 
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| <code>Ctrl-Shift-D</code> | Select a running Docker container with a fuzzy selector |
-| <code>Ctrl-Shift-T</code> | Open a new tab; container tabs stay in the same container |
-| <code>Ctrl-Shift-G</code> | Open lazygit in the current container, or locally outside a container |
-| <code>Ctrl-Shift-W</code> | Close the current pane without confirmation |
-| <code>Alt-Enter</code> | Split the current pane using the configured horizontal action |
-| <code>Alt-Shift-Enter</code> | Split the current pane using the configured vertical action |
-| <code>Alt-H/J/K/L</code> | Move to the left, down, up, or right pane |
-| <code>Ctrl-Shift-Arrow</code> | Resize the current pane |
-| <code>Alt-1</code> ... <code>Alt-9</code> | Select a tab |
-| <code>Ctrl-Backspace</code> | Delete the previous word |
-| <code>Ctrl-Delete</code> | Delete the next word |
+| Ctrl+Shift+D | 実行中の Docker コンテナを fuzzy 選択 |
+| Ctrl+Shift+T | 新規タブ（Docker ペインからは同一コンテナ） |
+| Ctrl+Shift+G | 現在のコンテナまたはホストで lazygit を新規タブ起動 |
+| Ctrl+Shift+W | 現在のペインを確認なしで閉じる |
+| Alt+Enter | 左右分割 |
+| Alt+Shift+Enter | 上下分割 |
+| Alt+H/J/K/L | 左・下・上・右のペインへ移動 |
+| Ctrl+Shift+矢印 | ペインサイズ変更 |
+| Alt+1 ～ Alt+9 | タブ選択 |
+| Ctrl+Backspace | 前の単語を削除 |
+| Ctrl+Delete | 次の単語を削除 |
 
-## Project-based tab titles
+## プロジェクト中心のタブタイトル
 
-Tab titles follow the active pane and show a one-based tab number, matching
-Alt-1 through Alt-9. For example:
+アクティブペインに基づき、1始まりのタブ番号（Alt+1～9 と対応）とプロジェクト名を表示します。
 
 - `1: ~`
 - `2: dotfiles`
@@ -65,108 +53,62 @@ Alt-1 through Alt-9. For example:
 - `4: bachelor-thesis · codex`
 - `5: mppi-navigation · Docker`
 
-A manually set tab title overrides the automatic name and suffix. The tab
-number remains visible. Otherwise, interactive zsh running in WezTerm
-publishes the Git worktree root name (or current directory name outside Git)
-on directory changes (including those inside ZLE widgets) and at each prompt,
-when standard output is a terminal. The root directory is shown as `/` and
-home as `~`. This name remains visible while applications run. Without shell context,
-the formatter uses the current directory name, then the pane title.
+手動タイトルを設定した場合は自動名・補助情報より優先し、番号は維持します。
+それ以外は zsh の通知した Git worktree ルート名（Git 管理外なら現在のディレクトリ名）を使用します。ホームは ~、ルートは / です。
+zsh は標準出力が端末の場合にディレクトリ変更時（ZLE 内も含む）とプロンプト表示時に通知するため、アプリ実行中も名前を保持できます。通知がないホストペインは cwd のディレクトリ名、次にペインタイトルへフォールバックします。
 
-On the host, the foreground executable name can add a suffix for nvim,
-codex, edit, yazi, or lazygit; ordinary shell names are not appended.
-Executable detection is best effort and does not inspect command arguments.
+ホストでは foreground_process_name が nvim・codex・edit・yazi・lazygit と識別できた場合のみ補助情報を付加します。通常のシェル名は付加せず、コマンド引数の解析は行いません。ラッパーを経由するなど、識別できない場合もあります。
+Docker ペインでは Docker を付加し、初期名は Dev Container のワークスペース名、Compose の project/service、その他のコンテナ名です。zsh の通知があれば上書きし、設定のないコンテナでは初期名を保持します。Docker ペインではホスト cwd にフォールバックせず、内部プロセスも追跡しません。
 
-Docker panes instead append Docker. Their initial context is the Dev
-Container workspace name, Compose project/service, or container name,
-even without the dotfiles zsh configuration. Once zsh reports its context,
-that takes precedence. Docker panes never use the host cwd as a fallback
-and do not attempt to detect container processes.
+手動タイトルの設定・解除：
 
-Reload the WezTerm configuration and start a new zsh (or run `exec zsh`)
-to enable this feature. Reconnect existing Docker panes to receive the
-initial context. No OSC 7 or directory inheritance changes are introduced.
+~~~bash
+wezterm cli set-tab-title 'manual title'
+wezterm cli set-tab-title ''
+~~~
 
-## Docker tabs and panes
+設定変更後は WezTerm の再読み込みと新しい zsh（または exec zsh）が必要です。既存 Docker ペインは再接続してください。OSC 7・ディレクトリ継承は変更しません。
 
-<code>Ctrl-Shift-D</code> lists only running containers. For a Dev Container,
-the selector displays its workspace name and uses Dev Container metadata to
-determine the working directory and remote user. For a Compose service, it
-displays the Compose project and service; for other containers, it displays
-the container name and image. The working directory is used when opening the
-shell but is not included in the selector label.
+## Docker のタブとペイン
 
-After selecting a container:
+Ctrl+Shift+D は起動中のコンテナだけを表示します。Dev Container はワークスペース名とメタデータから作業ディレクトリ・ユーザーを解決します。Compose は project/service、その他はコンテナ名・イメージを表示します。作業ディレクトリは接続時に使用し、選択ラベルには含めません。
 
-1. a new tab starts a login shell in the detected working directory;
-2. the selected container identity is stored in the tab's pane;
-3. new tabs and splits created from that pane execute in the same container;
-4. <code>Ctrl-Shift-G</code> runs <code>exec lazygit</code> in that container.
+1. 選択すると検出した作業ディレクトリにログインシェルを起動。
+2. OSC 1337 のユーザー変数 `wezterm_docker_container` にコンテナ ID を保持し、初期表示名も通知。
+3. そのペインから新規タブ・分割を作ると同一コンテナへ接続。
+4. Ctrl+Shift+G ではコンテナ内で exec lazygit を実行。
 
-The Docker command passes <code>TERM=xterm-256color</code>,
-<code>COLORTERM=truecolor</code>, and <code>TERM_PROGRAM=WezTerm</code> so
-terminal applications retain their color and keyboard behavior. If the
-current pane is not associated with a Docker container, the tab and split
-bindings use the normal local WezTerm domain.
+Docker 接続は専用 domain ではなく local domain の docker exec -it です。
+新規タブ・分割ではコンテナ ID を再 inspect し、検出済みのワークスペースまたは設定上の作業ディレクトリから開始します。現在のシェルの cwd を必ずしも引き継ぐわけではありません。コンテナ停止時はエラーを通知し、ホストへ暗黙に切り替えません。タイトル更新だけの inspect やポーリングは行いません。
 
-For Dev Containers, the shell also detects an active VS Code Server session and
-inherits <code>code</code>, <code>BROWSER</code>, and
-<code>VSCODE_IPC_HOOK_CLI</code> when available. The same environment is passed
-to lazygit; if no VS Code session is found, the container shell starts normally.
+TERM=xterm-256color、COLORTERM=truecolor、TERM_PROGRAM=WezTerm を渡し、色とキー入力を維持します。コンテナ ID・初期名の通知にはコンテナ内の base64 が必要です。Docker 非接続ペインでは通常のローカル操作になります。
 
-The host user must be able to run Docker commands. A stopped container is
-removed from the selector; start it before using <code>Ctrl-Shift-D</code>.
+Dev Container 内では読み取れるプロセス環境から有効な VS Code Server の IPC ソケットとブラウザヘルパーを探し、VSCODE_IPC_HOOK_CLI・BROWSER と remote CLI の PATH を復元します。lazygit にも同じ環境を渡します。VS Code Server の内部実装に依存する best-effort の連携であり、取得できなければ通常どおり利用可能な最初のログインシェル（zsh、bash、sh）を起動します。
 
-## Neovim clipboard and terminals
+ホストのユーザーが Docker コマンドを実行できる必要があります。停止中のコンテナは起動してから選択してください。
 
-Neovim's Space, y (with a motion or Visual selection) and Space, Y
-explicitly copy to the system clipboard when its native provider is
-available. Provider selection is left to Neovim, including in Docker
-panes. Use Ctrl-Shift-V to paste from the desktop. No additional
-clipboard configuration or WezTerm keybindings are required.
+## Neovim との併用
 
-Space, t, t opens a project-root shell inside Neovim for quick commands.
-Use WezTerm's existing panes and tabs for persistent shells, Yazi,
-lazygit and other CLI workflows. See [Neovim](nvim.md).
+Neovim の Space, y（motion または Visual 選択）・Space, Y は利用可能なネイティブプロバイダでシステムクリップボードへコピーします。プロバイダ選択はコンテナ内も Neovim に委ねます。デスクトップからの貼り付けは Ctrl+Shift+V です。
+Space, t, t は Neovim 内でプロジェクトルートのシェルを開きます。長時間のシェル・Yazi・lazygit などには WezTerm のタブ・ペインを利用します。[Neovim](nvim.md) 参照。
 
-## File hyperlinks
+## ファイルのハイパーリンク
 
-Click a recognized source path to open it in VS Code using the host `code`
-CLI (with `--reuse-window --goto`). Examples: `src/main.py`,
-`src/main.py:42:5`, `./main.cpp:10`, and `/absolute/path/main.cpp`.
-Bare filenames are recognized when accompanied by a line number.
-Paths are matched to their end; a dotted parent directory (such as
-`github.com`) is not linked as a partial file path.
-Standard web links retain their normal behavior.
+認識したソースパスをクリックすると、ホストの code CLI（--reuse-window --goto）で VS Code を開きます。
 
-Relative paths use the pane's current working directory at click time.
-This feature resolves paths on the host; it does not map container or SSH
-paths, and paths containing spaces are not supported by the custom rules.
-The VS Code CLI must be available on the host.
+例：`src/main.py`、`src/main.py:42:5`、`./main.cpp:10`、`/absolute/path/main.cpp`。
+ファイル名だけの場合は行番号が必要です。パス末尾まで照合し、github.com のようなドット付き親ディレクトリを部分リンクにしません。Web リンクは通常どおりです。
 
-## Configuration modules
+相対パスはクリック時のペインの cwd を利用し、ホスト上で解決します。コンテナ・SSH のパス変換や空白入りパスは非対応です。ホストに code CLI が必要です。
 
-| File | Responsibility |
+## 設定モジュール
+
+| ファイル | 役割 |
 | --- | --- |
-| `wezterm.lua` | Configuration entry point, startup, terminal behavior |
-| `appearance.lua` | Fonts, colors, window appearance, cursor |
-| `tab_title.lua` | Active-pane project name, application or Docker suffix, and tab number |
-| `keybindings.lua` | Key-to-action mapping |
-| `hyperlinks.lua` | File hyperlink recognition and VS Code launching |
-| `docker.lua` | Container discovery, metadata, selector, and pane actions |
-| `docker_shell.lua` | Docker exec arguments and in-container shell initialization |
-
-Docker integration uses ordinary local WezTerm panes running
-`docker exec -it`, rather than defining a separate WezTerm domain for
-each container. The shell writes an OSC 1337 user variable containing the
-container ID, allowing subsequent keybindings to identify the container.
-New tabs and splits re-inspect that ID and use the detected workspace or
-configured working directory, not necessarily the current shell directory.
-
-The shell initialization also looks for a live VS Code CLI IPC socket
-and browser helper in readable process environments inside the container.
-It restores those variables and adds the remote CLI directory to PATH
-when available, then starts the first available login shell (zsh, bash,
-or sh). This is a best-effort integration with VS Code Server internals,
-not a stable Dev Container API. If the server is not running or its
-environment cannot be read, the normal shell is still started.
+| wezterm.lua | エントリポイント、起動、端末動作 |
+| appearance.lua | フォント、色、外観、カーソル |
+| tab_title.lua | アクティブペインの名前・補助情報・番号 |
+| keybindings.lua | キーとアクション |
+| hyperlinks.lua | ファイルリンクと VS Code 起動 |
+| docker.lua | コンテナ検出、メタデータ、選択・ペイン操作 |
+| docker_shell.lua | docker exec 引数とコンテナ内シェルの初期化 |

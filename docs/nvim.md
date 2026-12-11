@@ -1,538 +1,331 @@
 # Neovim
 
-Neovim is an optional editor for both the `dev` and `host` profiles. It is
-installed with mise and configured in <code>.config/nvim/</code>. The
-configuration uses native Lua APIs and the built-in experimental
-`vim.pack` package manager rather than a distribution. It provides editing
-fundamentals, fuzzy search, file management, Git signs, a statusline,
-Tree-sitter highlighting, and native LSP/completion for C, C++, Python,
-and TOML. The initial configuration is intentionally limited; add
-language tooling or plugins only when actual use exposes a need.
+dev・host の両プロファイルで mise により Neovim を導入します。設定は `.config/nvim/` にあり、ディストリビューションではなくネイティブ Lua API と組み込みの実験的なパッケージ管理機能 vim.pack を使用します。基本編集、fuzzy 検索、ファイル管理、Git 差分、ステータス行、Tree-sitter、C/C++・Python・TOML の LSP と補完を提供します。追加言語やプラグインは実際の利用上の必要性に応じて導入します。
 
-## Installation
+## 導入・更新
 
-Use the normal installer in a fresh or existing dotfiles environment:
+新規・既存環境とも通常のインストーラを使用します。
 
-```bash
+~~~bash
 ~/dotfiles/install.sh host
-# Or, in a container:
+# コンテナの場合
 ~/dotfiles/install.sh dev
-```
+~~~
 
-The installer links <code>~/.config/nvim</code> to the repository and runs
-`nvim:sync` during bootstrap. Neovim 0.12.6 is pinned in mise. All seven
-plugins are locked to exact commits in `nvim-pack-lock.json`. The
-existing mise-managed fzf, fd, rg and bat tools are reused. No separate
-plugin manager or Nerd Font is required.
+`~/.config/nvim` をリポジトリへリンクし、bootstrap で nvim:sync を実行します。Neovim は mise で 0.12.6 に固定し、7つのプラグインは nvim-pack-lock.json でコミットまで固定します。既存の fzf・fd・rg・bat を利用するため、別のプラグインマネージャや Nerd Font は不要です。
 
-### Updating an existing installation
+### 既存環境の更新
 
-After pulling dotfiles changes, close other Neovim instances before
-synchronizing tools, plugins or parsers:
+dotfiles の変更を取得後、ツール・プラグイン・パーサを同期する前に他の Neovim を終了します。
 
-```bash
+~~~bash
 mise -C "$HOME" install
 mise -C "$HOME" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
-```
+~~~
 
-If the update introduces APT packages, also run
-`mise -C "$HOME" bootstrap packages apply --manager apt --yes` before
-installing tools. For Lua configuration or documentation-only changes,
-tool installation and synchronization are not necessary.
+APT パッケージの追加がある場合は先に `mise -C "$HOME" bootstrap packages apply --manager apt --yes` を実行します。Lua 設定や文書のみの変更ではツール導入・同期は不要です。
 
-If the native package directory
-<code>~/.local/share/nvim/site/pack/core/opt</code> (or its XDG equivalent)
-contains unrelated plugins, preserve them outside that directory before
-syncing. The sync task refuses unmanaged entries. The managed setup uses
-the default Neovim app name and <code>~/.config/nvim</code>; other app names
-or config directories are not synchronized automatically.
+ネイティブのパッケージディレクトリ `~/.local/share/nvim/site/pack/core/opt`（または XDG 対応パス）に無関係なプラグインがある場合は、同期前に別の場所へ退避します。同期は管理外の項目を拒否します。既定のアプリ名と `~/.config/nvim` が対象であり、別のアプリ名・設定ディレクトリは自動同期しません。
 
-Start the editor from a project directory:
+プロジェクト固有の mise 環境を有効にしたシェルで起動します。
 
-```bash
+~~~bash
 nvim .
 nvim README.md
-```
+~~~
 
-Start with the project-specific mise environment active in the shell.
-`EDITOR` and `VISUAL` remain `edit`; Git, lazygit, and yazi editor settings
-are unchanged. VS Code can be used alongside Neovim.
+EDITOR・VISUAL の既定は edit のままです。Git・lazygit・Yazi のエディタ設定は維持し、VS Code と併用できます。[ツール管理](tools.md) 参照。
 
-## Supported languages and plugins
+## 対応言語とプラグイン
 
-| Language | Highlighting | LSP | Manual formatter |
+| 言語 | ハイライト | LSP | 手動フォーマッタ |
 | --- | --- | --- | --- |
 | C/C++ | Tree-sitter | clangd-22 | clangd |
-| Python | Tree-sitter | ty, Ruff | Ruff |
-| TOML | Tree-sitter | Tombi (+ mise for mise configs) | Tombi |
-| Lua, Markdown | Bundled Tree-sitter | — | — |
-| Bash, YAML, JSON, KDL | Tree-sitter | — | — |
-| Other filetypes | Native runtime support | — | — |
+| Python | Tree-sitter | ty、Ruff | Ruff |
+| TOML | Tree-sitter | Tombi（mise 設定では mise も追加） | Tombi |
+| Lua、Markdown | 同梱 Tree-sitter | — | — |
+| Bash、YAML、JSON、KDL | Tree-sitter | — | — |
+| その他 | 標準ランタイム | — | — |
 
-| Plugin | Responsibility |
+| プラグイン | 役割 |
 | --- | --- |
-| which-key.nvim | Discover keybindings |
-| fzf-lua | File, text, buffer and Git-status pickers |
-| oil.nvim | Directory editing |
-| gitsigns.nvim | Git changes and hunk operations |
-| lualine.nvim | Statusline |
-| nvim-lspconfig | Configuration data for native LSP |
-| nvim-treesitter | Locked parser and query installation |
+| which-key.nvim | キーバインドの案内 |
+| fzf-lua | ファイル・テキスト・バッファ・Git 状態の選択 |
+| oil.nvim | ディレクトリ編集 |
+| gitsigns.nvim | Git 差分・hunk 操作 |
+| lualine.nvim | ステータス行 |
+| nvim-lspconfig | ネイティブ LSP 向けの設定データ |
+| nvim-treesitter | 固定パーサ・query の導入 |
 
-The plugin and tool versions are defined in the package specs, lockfile
-and mise configuration, not in a separate version list. Completion,
-clipboard provider discovery, terminal, indentation and folding use
-native features. Language servers for Lua, Markdown, Bash, YAML and JSON,
-third-party completion engines and additional terminal integrations are
-not part of the initial setup.
+バージョンの管理元はプラグイン定義、ロックファイル、mise 設定です。補完、クリップボードプロバイダの検出、端末、インデント、折り畳みは標準機能を使用します。Lua・Markdown・Bash・YAML・JSON 向け LSP、追加の補完エンジンや端末統合プラグインは導入しません。
 
-## Getting started
+## 基本操作
 
-Run `:Tutor` inside Neovim for the interactive tutorial. Use arrow keys and
-the mouse freely while learning. Press `Esc` before entering a Normal-mode
-command.
+Neovim 内の `:Tutor` で対話チュートリアルを実行できます。学習中は矢印キーやマウスも使用できます。Normal モードの操作前に Esc を押します。
 
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| `i` | Enter Insert mode before the cursor |
-| `Esc` | Return to Normal mode |
-| `v` / `V` | Select characters / lines in Visual mode |
-| `h j k l` | Move left, down, up, right |
-| `5j` / `3k` | Move by relative line numbers |
-| `w` / `b` | Move to next / previous word |
-| `yy` / `dd` | Yank / delete a line |
-| `p` | Paste from a Vim register |
-| `u` / `Ctrl-R` | Undo / redo |
-| `/text`, `n`, `N` | Search and navigate matches |
-| `:nohlsearch` | Clear search highlighting |
-| `:w` | Save |
-| `:q` / `:wq` | Quit / save and quit |
-| `:q!` | Discard unsaved changes and quit |
-| `:help` | Built-in documentation |
+| i | カーソル前で Insert モードに入る |
+| Esc | Normal モードへ戻る |
+| v / V | 文字単位／行単位の Visual 選択 |
+| h j k l | 左・下・上・右へ移動 |
+| 5j / 3k | 相対行番号で移動 |
+| w / b | 次／前の単語へ移動 |
+| yy / dd | 行を yank／削除 |
+| p | Vim レジスタから貼り付け |
+| u / Ctrl+R | undo／redo |
+| /text、n、N | 検索・一致箇所の移動 |
+| :nohlsearch | 検索強調を解除 |
+| :w | 保存 |
+| :q / :wq | 終了／保存して終了 |
+| :q! | 未保存の変更を破棄して終了 |
+| :help | 組み込みヘルプ |
 
-Normal mode is for commands, Insert mode for text entry, Visual mode for
-selection, and the `:` command line for Ex commands. For example, press
-`i`, type a line, press `Esc`, type `:w`, and press Enter.
+Normal は操作、Insert は入力、Visual は選択、: は Ex コマンドです。例えば i、テキスト入力、Esc、:w、Enter の順で編集・保存します。
 
-## Additional keybindings
+## 追加キーバインド
 
-The leader is Space. Press Space and wait for WhichKey to show available
-mappings. WhichKey also provides help for built-in operators and motions.
+leader は Space です。Space を押して待つと WhichKey が候補を表示します。標準の operator・motion も案内します。
 
-| Key (Normal mode) | Action |
+| キー（Normal モード） | 操作 |
 | --- | --- |
-| Space, w | Save |
-| Space, y + motion / Space, y, y | Yank to system clipboard |
-| Space, Y | Yank current line to system clipboard |
-| Space, t, t | Open terminal split at project root |
-| Ctrl-S | Save (terminal must pass Ctrl-S through) |
-| Space, ? | Show keybindings (plain map listing without WhichKey) |
-| Space, f, f | Find project files |
-| Space, f, g | Search project text with ripgrep |
-| Space, f, b | Find open buffers |
-| Space, f, r | Recent files |
-| Space, f, h | Search help tags |
-| Space, f, . | Resume last picker |
-| Space, e | Open Oil in the current file directory |
-| Space, g, g | Git status picker |
-| Space, g, p | Preview changed hunk |
-| Space, g, b | Blame current line |
-| Space, g, d | Diff against index |
-| Space, g, s | Stage or unstage hunk |
-| `]c` / `[c` | Next / previous change (tracked files) |
-| `gd` / `gD` | Definition / declaration when supported |
-| `K` | Hover documentation |
-| `grr` / `gri` / `grn` | References / implementation / rename (native LSP) |
-| Space, c, a | Code action |
-| Space, c, r | Rename symbol |
-| Space, c, f | Format current buffer (manual) |
-| Space, c, d | Line diagnostics |
-| Space, c, q | Diagnostics to quickfix |
-| `]d` / `[d` | Next / previous diagnostic |
+| Space, w | 保存 |
+| Space, y + motion / Space, y, y | システムクリップボードへ yank |
+| Space, Y | 現在行をシステムクリップボードへ yank |
+| Space, t, t | プロジェクトルートで端末分割 |
+| Ctrl+S | 保存（端末がキーを通す場合） |
+| Space, ? | キーマップ一覧（WhichKey がなくても利用可） |
+| Space, f, f | プロジェクト内ファイル検索 |
+| Space, f, g | ripgrep によるテキスト検索 |
+| Space, f, b | バッファ検索 |
+| Space, f, r | 最近開いたファイル |
+| Space, f, h | ヘルプタグ検索 |
+| Space, f, . | 最後の picker を再開 |
+| Space, e | 現在ファイルのディレクトリで Oil を開く |
+| Space, g, g | Git 状態 picker |
+| Space, g, p | hunk プレビュー |
+| Space, g, b | 現在行の blame |
+| Space, g, d | index との差分 |
+| Space, g, s | hunk の stage／unstage |
+| ]c / [c | 次／前の変更（追跡ファイル） |
+| gd / gD | 定義／宣言へ移動（対応 LSP） |
+| K | hover |
+| grr / gri / grn | 参照／実装／名前変更（標準 LSP） |
+| Space, c, a | code action |
+| Space, c, r | シンボル名変更 |
+| Space, c, f | 手動フォーマット |
+| Space, c, d | 行の診断を表示 |
+| Space, c, q | 診断を quickfix に出力 |
+| ]d / [d | 次／前の診断 |
 
-If Ctrl-S is intercepted by terminal flow control, use `:w` or Space, w.
-Ctrl-P and Insert-mode Ctrl-S retain their native meaning. WhichKey uses
-text labels without Nerd Font glyphs.
+端末のフロー制御が Ctrl+S を捕捉する場合は :w または Space, w を使います。Ctrl+P と Insert モードの Ctrl+S は標準動作を維持します。WhichKey は Nerd Font を必要としないテキストラベルを使用します。
 
-## Files, buffers, and windows
+## ファイル・バッファ・ウィンドウ
 
-A buffer is an open file; a window displays a buffer. A tab page groups
-windows rather than representing a single file.
+バッファは開いたファイル、ウィンドウはバッファの表示領域、タブページはウィンドウのグループです。
 
-| VS Code operation | Native Neovim equivalent |
+| VS Code の操作 | Neovim の操作 |
 | --- | --- |
-| Open file | `:edit path` (Tab completion) |
-| Browse directory | `:Oil`, Space, e, or `nvim .` (netrw with `:Explore` in fallback mode) |
-| Switch editor | `:ls`, `:buffer N`, `:bnext`, `:bprev`, `Ctrl-^` |
-| Close editor | `:bdelete` |
-| Split editor | `:split`, `:vsplit` |
-| Switch split | `Ctrl-W` then `h/j/k/l` |
-| Close split | `Ctrl-W` then `c` |
-| Search within file | `/pattern` |
-| Problem list | `:copen`, `:lopen` (Quickfix / Location List) |
-| Terminal | `:terminal` or Space, t, t; `Ctrl-\\ Ctrl-N` returns to Normal mode |
+| ファイルを開く | `:edit path`（Tab 補完） |
+| ディレクトリを閲覧 | :Oil、Space, e、nvim .（基本モードでは :Explore / netrw） |
+| エディタ切替 | :ls、:buffer N、:bnext、:bprev、Ctrl+^ |
+| エディタを閉じる | :bdelete |
+| 分割 | :split、:vsplit |
+| 分割間移動 | Ctrl+W の後に h/j/k/l |
+| 分割を閉じる | Ctrl+W の後に c |
+| ファイル内検索 | /pattern |
+| 問題一覧 | :copen、:lopen（Quickfix / Location List） |
+| 端末 | :terminal または Space, t, t（`Ctrl+\\` の後 Ctrl+N で Normal に戻る） |
 
-### Terminal and external CLI tools
+### 端末と外部 CLI
 
-Space, t, t opens a bottom split with a native terminal at the current
-file's nearest Git root (or the current working directory if no Git root
-is found). Only the terminal window's working directory is changed.
-Run the usual CLI commands in that shell. Use Ctrl-\\ then Ctrl-N to
-return to Normal mode, Ctrl-W then h/j/k/l to switch windows, and
-`exit` to end the shell. Terminal-mode Esc is not remapped.
+Space, t, t は現在ファイルの最寄りの Git ルート（なければ現在のウィンドウの cwd）で下側に端末を開きます。端末ウィンドウの作業ディレクトリだけを変更します。
+`Ctrl+\\` の後 Ctrl+N で Normal に戻り、Ctrl+W の後 h/j/k/l でウィンドウを切り替え、exit でシェルを終了します。Terminal モードの Esc は再割り当てしません。
 
-WezTerm remains the preferred place to run long-lived shells, Codex,
-Yazi and lazygit in separate panes or tabs, including in Dev Containers.
-Use the existing Alt-H/J/K/L, Alt-Enter, Alt-Shift-Enter and Ctrl-Shift-G
-bindings. Oil and the Git picker remain available inside Neovim.
-No terminal, file manager or lazygit plugin is added; existing shell
-integrations and EDITOR/VISUAL remain unchanged.
+長時間利用するシェル、Codex、Yazi、lazygit には Dev Container 内も含め [WezTerm](wezterm.md) のペイン・タブを利用します。Neovim 内では Oil と Git picker を利用できます。追加の端末・ファイルマネージャ・lazygit プラグインは導入せず、既存のシェル連携と EDITOR/VISUAL を維持します。
 
-### Project search
+### プロジェクト検索
 
-Use Space, f, f for fuzzy file names or Space, f, g for live text search.
-Both use the current file's nearest Git root, including worktrees; if
-there is no Git root, they use the current window's working directory.
-For unnamed or special buffers, root discovery starts at that directory.
-Hidden files are included but Git ignore rules still apply, and .git/.jj
-metadata is excluded. Enter opens a selection, Esc closes the picker,
-and Ctrl-V / Ctrl-S open a vertical / horizontal split inside fzf-lua.
-The global Normal-mode Ctrl-S save and Ctrl-P remain unchanged.
-fzf-lua manages the picker process; the existing shell FZF_* variables
-and shell bindings are not modified.
+Space, f, f はファイル名、Space, f, g はテキスト検索です。現在ファイルの最寄りの Git ルート（worktree を含む）、Git 管理外ならウィンドウの cwd を使います。無名・特殊バッファでは cwd から探索します。
+隠しファイルも含みますが ignore 規則は適用されます。テキスト検索は .git・.jj を明示的に除外します。Enter で選択、Esc で終了、picker 内の Ctrl+V / Ctrl+S で縦／横分割します。Normal の Ctrl+S 保存と Ctrl+P は維持します。
+fzf-lua が picker を管理し、シェルの FZF_* やキー設定は変更しません。
 
-### Oil file management
+### Oil のファイル管理
 
-Oil displays a directory as an editable buffer. In an Oil buffer:
+Oil はディレクトリを編集可能なバッファとして表示します。
 
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| Enter | Open file or directory |
-| `-` | Parent directory |
-| `g.` | Toggle hidden files |
-| `gP` | Preview file |
-| `gS` | Open in vertical split |
-| `g?` | Oil-specific help |
-| `:w` / Space, w / Ctrl-S | Review and apply file operations |
+| Enter | ファイル／ディレクトリを開く |
+| - | 親ディレクトリ |
+| g. | 隠しファイル表示切替 |
+| gP | ファイルプレビュー |
+| gS | 縦分割で開く |
+| g? | Oil のヘルプ |
+| :w / Space, w / Ctrl+S | 変更内容の確認・適用 |
 
-Edit a filename to rename it, insert a new line to create a file (append
-a slash for a directory), or delete its line to remove an entry. Changes
-are applied only on write, with confirmation; deletions are permanent,
-not moved to trash. Review the confirmation carefully. Before writing,
-undo with `u` or discard edits with `:q!`. Oil's default Ctrl-P and
-Ctrl-S shortcuts are disabled to preserve the editor mappings. No file
-icon plugin is required.
+ファイル名編集で改名、新しい行でファイル作成（末尾 / でディレクトリ）、行削除で削除を指定します。保存時に確認してから実際の操作を行います。削除はゴミ箱ではなく完全削除です。書き込み前に確認し、u で取り消すか :q! で編集を破棄します。Oil の標準 Ctrl+P・Ctrl+S はエディタのキーを維持するため無効化し、ファイルアイコンプラグインは導入しません。
 
-### Git and statusline
+### Git とステータス行
 
-Gitsigns marks changes in the sign column for tracked files. Use
-`]c` / `[c` to navigate, Space, g, p to preview, and Space, g, s to
-stage or unstage a hunk. The hunk mappings are buffer-local; native diff
-motions are retained in diff windows. Use `:Gitsigns reset_hunk` only
-when you deliberately want to discard changes; there is no reset
-shortcut. The Git status picker is intended for reviewing changed files,
-with its direct stage/unstage/reset shortcuts disabled. For repository-wide
-operations, continue using lazygit, Git CLI, or VS Code.
+Gitsigns は追跡ファイルの差分を sign column に表示します。]c / [c で移動、Space, g, p でプレビュー、Space, g, s で stage／unstage します。hunk 用キーはバッファローカルで、diff ウィンドウでは標準の差分移動を維持します。
+`:Gitsigns reset_hunk` は意図的に変更を破棄する場合だけ使います（専用キーなし）。Git 状態 picker は確認用で、直接 stage/unstage/reset するキーを無効化しています。リポジトリ全体の操作は lazygit、Git CLI、VS Code を利用してください。
 
-Lualine shows mode, branch, diff counts, diagnostics (when available),
-relative file path, encoding, file format/type, and cursor location in
-a shared statusline. It follows Neovim's stock colorscheme and does not
-require a Nerd Font. Automatic blame is disabled; language servers start
-only for matching buffers.
+Lualine はモード・ブランチ・差分数・診断数・相対パス・エンコーディング・ファイル形式/種別・カーソル位置を共通ステータス行に表示します。標準カラースキームに追従し、Nerd Font は不要です。自動 blame は無効で、言語サーバは対象バッファで起動します。
+gcd の後に nvim . を起動したり、別ペインで rgf・Yazi・lazygit を使ったりできます。
 
-The existing shell tools remain useful: run `gcd` and then `nvim .`, or
-use `rgf`, `yazi`, and `lazygit` in separate WezTerm panes.
+## C/C++・Python 開発
 
-## C/C++ and Python development
-
-The shared APT and mise configurations install:
-
-| Tool | Version | Purpose |
+| ツール | バージョン | 用途 |
 | --- | --- | --- |
-| clangd | 22.x (APT) | C/C++ language server and clang-format-based formatting |
-| ty | 1.0.0 | Python type analysis, navigation, hover and completion |
-| Ruff | 0.17.6 | Python lint, code actions, import organization and formatting |
+| clangd | 22.x（APT） | C/C++ LSP・clang-format ベースの整形 |
+| ty | 1.0.0 | Python 型解析・移動・hover・補完 |
+| Ruff | 0.17.6 | Python lint・code action・import 整理・整形 |
 
-clangd uses the Ubuntu 26.04 `clangd-22` APT package declared in
-mise `[bootstrap.packages]`. The LSP config
-explicitly launches `clangd-22`; the major version is selected while
-patch updates follow Ubuntu's package repositories. No extra APT source,
-unversioned symlink or update-alternatives setup is required.
-ty and Ruff use aqua and standalone Rust binaries. No additional Python
-environment or Node.js installation is required for the servers.
-nvim-lspconfig v2.13.0 supplies configuration data only. Neovim uses
-`vim.lsp.config` and `vim.lsp.enable`; no Mason or third-party completion
-engine. Only available servers are enabled, and they start for matching
-buffers rather than at every editor startup.
+clangd は mise の [bootstrap.packages] から Ubuntu 26.04 の clangd-22 を導入し、明示的に clangd-22 を起動します。パッチ更新は Ubuntu に従います。追加 APT ソース、バージョンなしのリンク、update-alternatives は不要です。
+ty・Ruff は aqua 管理の独立 Rust バイナリであり、サーバのための Python 環境や Node.js は不要です。
+nvim-lspconfig v2.13.0 は設定データのみを提供し、vim.lsp.config・vim.lsp.enable を利用します。Mason や外部補完エンジンは使いません。実行可能なサーバだけを有効化し、対象バッファで起動します。
 
-Use the installation/update instructions above to install these tools.
+### C/C++
 
-### C and C++
+実際のプロジェクトのビルド設定で compilation database を生成します。CMake の例：
 
-Configure the actual project build to generate a compilation database.
-For a CMake project, for example:
-
-```bash
+~~~bash
 cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-```
+~~~
 
-clangd searches for compile_commands.json in ancestor directories and
-conventional build directories. If needed, expose the actual build database
-via a project-local .clangd setting (CompilationDatabase: build) or a
-symlink, taking care not to overwrite an existing database. Respect
-the project's build flags, compiler and include directories; this setup
-does not globally specify a C++ standard or query-driver allowlist.
-Projects using a different build system or cross compiler should supply
-their own compilation database and any required clangd configuration.
-
-Use `:LspClangdSwitchSourceHeader` to switch a source/header pair.
-Formatting uses clangd's built-in formatting and the project's .clang-format.
-Manage formatting settings in each project; no shared C/C++ style is imposed.
+clangd は祖先ディレクトリや一般的なビルドディレクトリから compile_commands.json を探索します。必要に応じてプロジェクトの .clangd（CompilationDatabase: build）やシンボリックリンクでデータベースを指定します。既存のデータベースは不用意に上書きしません。
+プロジェクトのコンパイルフラグ・コンパイラ・include ディレクトリを尊重し、グローバルな C++ 標準や query-driver 許可リストは設定しません。クロスコンパイラなどを利用する場合もプロジェクト側で必要な設定を行います。
+`:LspClangdSwitchSourceHeader` でソース・ヘッダーを切り替えます。整形は clangd とプロジェクト固有の .clang-format を使用します。共通 C/C++ スタイルは配布・強制せず、各プロジェクトで管理します。
 
 ### Python
 
-Use the project's own interpreter and dependencies. For uv projects:
+プロジェクトのインタプリタ・依存関係を利用します。uv の例：
 
-```bash
+~~~bash
 uv sync --locked
 uv run --locked nvim .
-```
+~~~
 
-ty discovers the active Python environment or a project-root .venv by
-default. For a nonstandard interpreter, configure `environment.python`
-in ty.toml or `[tool.ty.environment]` in pyproject.toml. Type-checking
-rules belong in ty.toml or the project's `[tool.ty]` configuration;
-Pyright-specific settings are not automatically translated.
-Ruff respects project Ruff configuration. Project-local ty and Ruff
-executables can take precedence through the active environment's PATH.
-Open Neovim from the intended mise/uv environment to use project-pinned
-tool versions.
-The global tools are fallback development utilities, not substitutes for
-project CI or locked dependency checks.
+ty は有効な Python 環境またはプロジェクトルートの .venv を検出します。非標準のインタプリタは ty.toml の environment.python または pyproject.toml の [tool.ty.environment] で指定します。型検査ルールは ty.toml または [tool.ty] に置き、Pyright 固有設定の自動変換は行いません。
+Ruff もプロジェクト設定に従います。プロジェクトの ty・Ruff が PATH 上で優先される場合があるため、意図した mise/uv 環境から起動します。グローバルツールは補助であり、プロジェクト CI やロック済み依存関係の検査に代わるものではありません。
+hover・補完は ty、フォーマット・import 整理は Ruff が担当します。両方が診断を出すため重複する場合があります。グローバルなルール上書きは行いません。
 
-Python hover and completion come from ty; Ruff owns formatting
-and import organization. Both may report diagnostics (some overlap is
-possible). No global ty or Ruff rule overrides are set.
+## TOML 開発
 
-## TOML development
+Tombi 1.11.3 を aqua で両プロファイルに導入します。補完、診断、schema、整形を提供し、個別設定は tombi.toml などのプロジェクト設定で管理します。リモート schema を取得する場合があるため、オフライン環境ではローカル schema や [schema] の enabled = false を必要に応じて使用します。統合テストは schema 検証を無効化した fixture を使います。
 
-Tombi 1.11.3 is installed via aqua in both profiles. It provides TOML
-completion, diagnostics, schema support and formatting. Project-specific
-settings belong in `tombi.toml` or other supported project configuration.
-Tombi can fetch remote schema catalogs; use project-local schemas or
-`[schema]` with `enabled = false` when appropriate for an offline project.
-The integration test uses a fixture with schema validation disabled.
+既存の mise 実行ファイルの LSP（mise lsp）も補助的に利用します。mise 設定ファイル名、mise/・.mise/ 配下のプロファイル設定や conf.d のみに接続します。Tombi と競合しないよう mise 側の補完・hover・整形を無効化し、タスク移動・mise 固有の診断・code action を残します。診断が重複する場合があります。mise が PATH になくても Tombi は利用できます。[mise LSP](https://mise.jdx.dev/ide-integration.html#language-server) 参照。
 
-The existing mise executable provides a supplemental LSP (`mise lsp`).
-It attaches only to mise config filenames, including profile configs in
-a `mise/` or `.mise/` directory and their `conf.d/` files. Completion,
-hover and formatting are disabled on this client to avoid competing with
-Tombi. Task navigation, mise-specific diagnostics and code actions remain
-available; some diagnostic overlap is possible. If mise is not on PATH,
-Tombi still works. See the [mise LSP documentation](https://mise.jdx.dev/ide-integration.html#language-server).
+独立した TOML ツールとしても使用できます。
 
-Tombi is also available independently of Neovim:
-
-```bash
+~~~bash
 tombi lint path/to/file.toml
 tombi format --check path/to/file.toml
-```
+~~~
 
-No global formatting or lint policy is imposed. Tombi and mise LSP
-require no additional language-specific system packages or Node.js.
+グローバルの整形・lint ポリシーは強制しません。Tombi・mise LSP のために言語固有のシステムパッケージや Node.js を追加する必要はありません。
 
-### Completion and editing
+## LSP 補完・編集
 
-In Insert mode, completion triggers on server-provided trigger characters
-(e.g. a member access dot). Request suggestions explicitly with Ctrl-Space
-or native Ctrl-X Ctrl-O. Navigate with Ctrl-N / Ctrl-P, accept with Ctrl-Y,
-and dismiss with Ctrl-E. Ctrl-S retains native signature help in Insert
-and Select mode. Tab and Enter keep their usual behavior; the menu does
-not automatically select an item.
+Insert モードではサーバ指定のトリガー文字（メンバアクセスのドットなど）で補完します。Ctrl+Space または標準 Ctrl+X Ctrl+O で明示的に候補を取得し、Ctrl+N / Ctrl+P で移動、Ctrl+Y で確定、Ctrl+E で閉じます。Insert・Select モードの Ctrl+S は標準 signature help を維持します。Tab・Enter の通常動作を変更せず、自動選択もしません。
 
-Use native LSP commands for references (`grr`), implementation (`gri`),
-rename (`grn`), and code actions (`gra`). Ctrl-O returns to a previous
-jump location. The Code group in WhichKey exposes additional aliases.
+標準 LSP の grr（参照）、gri（実装）、grn（名前変更）、gra（code action）を利用できます。Ctrl+O は以前のジャンプ位置へ戻ります。WhichKey の Code グループにも操作があります。
+診断は sign・下線・virtual text を使用します。]d / [d で移動し、Space, c, d で現在行の詳細を表示します。ステータス行には診断数を表示します。
 
-Diagnostics use text signs, underline and virtual text. Use `]d` / `[d`
-to navigate or Space, c, d to inspect the current line. The statusline
-shows diagnostic counts.
+Space, c, f で明示的に整形します。指定されたフォーマッタ（C/C++ は clangd、Python は Ruff、TOML は Tombi）のみを使用し、保存するまでディスク上のファイルは変更されません。保存時の自動整形・import 整理・code action は行いません。プロジェクト固有の lint・整形コマンドも引き続き利用できます。
 
-Format explicitly with Space, c, f. Only the designated formatter is used
-(clangd for C/C++, Ruff for Python, Tombi for TOML).
-Formatting changes the buffer, not
-the file on disk until you save. There is no format-on-save, automatic
-import sorting or automatic code action. The existing project's formatting
-and lint commands remain useful independently.
+`:checkhealth vim.lsp` でクライアントを確認し、設定変更後は `:lsp restart` で再起動します。接続できない場合は `:set filetype?` と `:echo executable("clangd-22")`（対象サーバの実行ファイルに置換）を確認します。
 
-Use `:checkhealth vim.lsp` to inspect active clients and
-`:lsp restart` to restart clients after changing configuration.
-Run `:set filetype?` and check the server executable with
-`:echo executable("clangd-22")` (or the relevant server) if attachment fails.
+## Tree-sitter ハイライト
 
-## Treesitter highlighting
+固定した nvim-treesitter（main API）と aqua の tree-sitter CLI 0.27.2 を利用します。追加パーサは C、C++、Python、Bash、TOML、YAML、JSON、KDL です。Lua・Markdown は Neovim 同梱パーサを利用し、JSONC・zsh は通常の構文ハイライトを維持します。追加 LSP、Node.js、APT パッケージは不要です。
 
-The native Treesitter highlighter uses a locked nvim-treesitter checkout
-(main API) and tree-sitter CLI 0.27.2 from aqua. Additional parsers are
-C, C++, Python, Bash, TOML, YAML, JSON and KDL. Lua and Markdown use the
-Neovim-bundled parsers. JSONC and zsh retain normal syntax highlighting.
-No extra language servers, Node.js or APT packages are introduced.
+bootstrap または明示的な nvim:sync でパーサを同期します。バイナリ・query は通常のユーザー向けパーサとは別の `stdpath("data")/dotfiles-treesitter` に配置し、固定プラグインの定義をリビジョンの管理元とします。同期は欠損・古いパーサや query を修復します。通常起動時にダウンロード・ビルドは行いません。不完全なら管理パスを有効化せず、標準ハイライトを利用します。
+調査は `:checkhealth vim.treesitter`、`:InspectTree`、`:Inspect` を使います。プラグインが読み込まれていれば `:checkhealth nvim-treesitter` も使用できます。利用できない場合は起動時メッセージと同期状態を確認します。
+管理対象を変更するために :TSInstall / :TSUpdate を使わず、同期タスクを利用してください。再現性の対象はリビジョンであり、コンパイラ出力のバイト単位の一致ではありません。
 
-The installation/update instructions above synchronize these parsers
-during bootstrap or an explicit `nvim:sync`. Parser binaries and
-queries are installed in `stdpath("data")/dotfiles-treesitter`, separate
-from ordinary user parser installations. Their source revisions are
-defined by the locked plugin. Sync repairs missing/stale parsers and
-queries; normal startup never downloads or builds them. If the set is
-incomplete, the managed parser path is not activated and native
-highlighting remains available. Use `:checkhealth vim.treesitter`,
-`:InspectTree` and `:Inspect` to investigate highlighting. The plugin
-also provides `:checkhealth nvim-treesitter` when loaded; if this check is
-unavailable, check the startup messages and synchronization first. Do not use
-`:TSInstall` / `:TSUpdate` to change the managed set; use the sync task
-instead. Revisions, not byte-identical compiler output, are reproducible.
+[mise Neovim Cookbook](https://mise.jdx.dev/mise-cookbook/neovim.html) を参考に mise 設定の run 文字列を Bash、複数行の Python/Bash shebang 付き文字列を各言語としてハイライトします。他の TOML は対象外です。Bash タスクの MISE・USAGE メタデータのコメントは各行を TOML・KDL としてハイライトします。
+独自インデント・折り畳み・text object・自動整形は追加しません。
 
-Inspired by the [mise Neovim Cookbook](https://mise.jdx.dev/mise-cookbook/neovim.html),
-mise config `run` strings support Bash and multiline Python/Bash
-shebangs; other TOML files are not affected. Bash task comments with
-MISE and USAGE metadata highlight as TOML and KDL respectively, one
-comment line at a time.
-No custom indentation, folding, text objects or automatic formatting
-are added.
+## エディタ設定とクリップボード
 
-## Configuration and clipboard
+標準カラースキーム、filetype と EditorConfig のインデント設定を維持します。行番号・マウス・永続 undo・検索強調・分割方向は `.config/nvim/lua/config/options.lua` で設定します。
+無名レジスタを OS クリップボードに切り替えません。y・p は内部編集用、Space, y + motion（例 iw）、Space, y, y / Space, Y は行のコピー、Visual 選択後 Space, y は選択のコピーに使います。プロバイダがあれば標準の `"+y` も利用できます。
 
-The default colorscheme and native filetype/EditorConfig indentation
-settings are retained. Line numbers, mouse input, persistent undo, search
-highlighting, and split direction are configured in
-<code>lua/config/options.lua</code>.
+Neovim がプロバイダを自動選択します。端末が対応し、優先度の高い他のプロバイダがなければ OSC 52 も使用します。独自プロバイダや環境固有の検出はありません。デスクトップからの貼り付けは端末の Ctrl+Shift+V（通常 Insert モード）を使用し、端末からのクリップボード読み取りは未対応の場合があります。
+問題時は `:checkhealth vim.provider` と [Neovim のクリップボード仕様](https://neovim.io/doc/user/provider.html#clipboard) を確認します。実際のデスクトップ転送は端末・環境に依存します。
 
-The unnamed register is not redirected to the OS clipboard. Use `y` and
-`p` for internal editing, or Space, y followed by a motion (such as
-`iw`), Space, y, y / Space, Y for a line, or Visual Space, y for an
-explicit system-clipboard yank. The native `"+y` command also works
-when a clipboard provider is available.
+## プラグイン管理
 
-Neovim selects the clipboard provider automatically, including OSC 52
-when terminal support is detected and no higher-priority provider is
-available. No custom provider or environment-specific detection is
-configured. Paste from the desktop with the terminal's Ctrl-Shift-V
-shortcut (typically in Insert mode); terminal clipboard reads may not
-be supported. If copying does not work in a particular environment,
-inspect `:checkhealth vim.provider` and consult
-[Neovim's clipboard documentation](https://neovim.io/doc/user/provider.html#clipboard).
-Actual desktop clipboard behavior depends on the terminal and environment.
+通常起動では導入・更新しません。欠損やロックとの不一致がある場合は警告して基本設定で起動します。変更取得後に他の Neovim を終了し、明示的に同期します。
 
-## Plugin management
+~~~bash
+mise -C "$HOME" run nvim:sync
+~~~
 
-Normal startup does not install or update packages. If a plugin is missing
-or its checkout differs from the lock, the editor starts with basic
-settings and gives a warning. Explicitly synchronize after pulling changes:
+不足する固定プラグインを導入し、異なるリビジョンを復元して Tree-sitter を同期します。ロックファイルは更新しません。管理外・追跡済み変更のある checkout は拒否します。ネイティブ vim.pack と Git を利用します。
 
-```bash
-mise run nvim:sync
-```
+プラグイン追加・更新時のメンテナ手順：
 
-The task installs missing locked plugins and restores mismatched
-revisions, then synchronizes the managed Treesitter parsers. It does not update the lockfile. It refuses unrelated or
-modified tracked plugin checkouts rather than taking them over. It uses
-native `vim.pack` and Git, not a separate plugin manager. Stop other
-Neovim instances before synchronizing or updating packages.
+1. `.config/nvim/lua/config/packages.lua` の正確なタグ・コミットを変更する。新規の場合は src、name、version を追加する。
+2. Neovim を再起動する。ロック更新まで基本モードの警告が出る場合がある。
+3. `:lua vim.pack.add(require("config.packages").specs, { confirm = false })` で変更した定義を明示的に登録する。
+4. `:lua vim.pack.update()` を実行し、候補リビジョンを確認して :w で適用する（:q でキャンセル）。
+5. 再起動・動作確認・ロック差分確認を行い、定義とロックを一緒にコミットする。変更を取り消す場合は両ファイルを復元して再同期する。
 
-Maintainer workflow to add or update a plugin:
+削除時は定義と関連設定を除き、再起動後に `:lua vim.pack.del({"plugin-name"})` を明示的に実行します。ロック差分を確認してコミットします。既知のリビジョンへ復元する場合は定義・ロックを Git から戻して同期します。`:help vim.pack` を参照してください。
 
-1. Change the exact release tag (or commit) in
-   <code>lua/config/packages.lua</code>. For a new plugin, add its source,
-   name, and version.
-2. Restart Neovim. A changed spec may intentionally trigger the basic-mode
-   warning until the lock is updated.
-3. Explicitly register the changed specs using the native API:
-   `:lua vim.pack.add(require("config.packages").specs, { confirm = false })`.
-4. Run `:lua vim.pack.update()`, inspect the proposed revisions, and
-   write the confirmation buffer with `:w` to apply (or `:q` to cancel).
-5. Restart, test the configuration, and review the lockfile diff. Commit
-   the spec and lockfile together. To cancel a spec change, restore both
-   files and synchronize again.
+## 検証とトラブルシューティング
 
-To remove a plugin, remove its spec and associated configuration,
-restart, then explicitly run `:lua vim.pack.del({"plugin-name"})`.
-Review and commit the resulting lockfile. To restore a known revision,
-restore the spec and lockfile from Git and run `mise run nvim:sync`.
-The native help `:help vim.pack` explains these APIs.
-
-## Validation and troubleshooting
-
-```bash
+~~~bash
 nvim --version
-mise run nvim:sync
+mise -C "$HOME" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
-```
+~~~
 
-The automated suite runs in both profiles and covers locked and fallback
-startup, plugin synchronization and lock stability, keymaps and options,
-Git root discovery, Gitsigns and Oil, parser loading and mise injections,
-real C/C++/Python/TOML server attachment, diagnostics, manual formatting
-and absence of format-on-save. The project terminal test verifies its
-child shell's cwd and restoration of the original window. Git/curl guards
-check synchronized operations without those downloads; they are not
-full network isolation.
+両プロファイルの自動テストでは固定・基本モード起動、プラグイン同期とロックの不変性、キー・オプション、Git ルート、Gitsigns・Oil、パーサ・mise injection、実際の C/C++・Python・TOML LSP 接続・診断・手動整形・保存時整形がないことを検証します。プロジェクト端末の子シェル cwd と元ウィンドウへの復帰も検証します。Git/curl のガードは同期済み状態で該当コマンドによるダウンロードがないことを確認するもので、完全なネットワーク隔離ではありません。
 
-For interactive verification on the host and in a Dev Container, try:
+ホスト・Dev Container での対話確認：
 
-- Space, f, f / Space, f, g to find files and text, and Space, e to browse.
-- Open a project source file, try completion, definition jumps, diagnostics
-  and manual formatting; inspect clients with `:checkhealth vim.lsp`.
-- Open a mise config and inspect embedded syntax with `:InspectTree`.
-- Copy a non-sensitive selection with Space, y and paste into a host
-  application; use Ctrl-Shift-V to paste into Neovim.
-- Optionally open Space, t, t, run `pwd` and exit. Prefer WezTerm panes
-  when a separate terminal is sufficient.
+- Space, f, f / Space, f, g で検索、Space, e で閲覧。
+- ソースを開いて補完・定義移動・診断・手動整形を確認し、:checkhealth vim.lsp で調べる。
+- mise 設定を開いて :InspectTree で埋め込み構文を確認。
+- 機密でない文字列を Space, y でコピーしてホストのアプリに貼り付け、Ctrl+Shift+V で Neovim へ貼り付け。
+- 必要なら Space, t, t で pwd・exit を試す。別端末で十分なら WezTerm のペインを使う。
 
-CI cannot verify actual desktop clipboard transfers, terminal key delivery,
-interactive picker behavior or file mutations. Use disposable files for
-manual editing tests.
+CI は実際のデスクトップクリップボード転送・キー伝達・対話 picker・ファイル操作を保証しません。手動編集の検証には使い捨てファイルを利用します。
 
-| Symptom | First check |
+| 症状 | 最初に確認すること |
 | --- | --- |
-| Startup warning or error | `:messages`, `:checkhealth`, `nvim --clean` |
-| Missing plugins or parsers | Close Neovim; run `mise run nvim:sync` |
-| LSP not attached | `:set filetype?`, `:checkhealth vim.lsp`, project environment |
-| Syntax highlighting | `:checkhealth vim.treesitter`, `:InspectTree` |
-| Clipboard unavailable | `:checkhealth vim.provider`, terminal paste |
-| Keybinding not received | `:verbose map`, terminal or plugin-local mappings |
+| 起動時の警告・エラー | :messages、:checkhealth、nvim --clean |
+| プラグイン・パーサ不足 | Neovim を終了して mise -C "$HOME" run nvim:sync |
+| LSP 未接続 | :set filetype?、:checkhealth vim.lsp、プロジェクト環境 |
+| ハイライト | :checkhealth vim.treesitter、:InspectTree |
+| クリップボード | :checkhealth vim.provider、端末の貼り付け |
+| キーが届かない | :verbose map、端末・プラグイン固有のキー |
 
-If synchronization fails, inspect the reported paths and Git/network
-access. Do not delete another configuration or plugin checkout without
-backing it up first.
+同期失敗時は報告されたパスと Git・ネットワークアクセスを確認します。他の設定・プラグイン checkout をバックアップなしで削除しないでください。
 
-### Performance checks (optional)
+### 性能測定（任意）
 
-Measure the configured editor against a clean instance on the same
-machine, using the same shell and working directory. These commands
-create fresh logs without overwriting existing files:
+同じマシン・シェル・作業ディレクトリで clean 起動と比較します。ログは一時ディレクトリを使用して上書きを避けます。
 
-```bash
+~~~bash
 logs="$(mktemp -d)"
 nvim --clean --headless --startuptime "$logs/clean.log" +qall
 nvim --headless --startuptime "$logs/configured.log" +qall
 tail -n 5 "$logs/clean.log" "$logs/configured.log"
-```
+~~~
 
-For peak resident memory and process elapsed time, if GNU time is already
-installed:
+GNU time が既にある場合はピーク RSS と経過時間も比較できます。
 
-```bash
+~~~bash
 /usr/bin/time -f 'elapsed=%e s, peak RSS=%M KiB' nvim --clean --headless +qall
 /usr/bin/time -f 'elapsed=%e s, peak RSS=%M KiB' nvim --headless +qall
-```
+~~~
 
-Repeat measurements and compare typical results rather than a single
-cold start. These are empty-editor headless checks, not interactive
-latency measurements or the total memory of Neovim plus LSP subprocesses.
-Evaluate real project workloads separately. Do not impose a CI performance
-threshold based on one runner or install additional tools just for this
-comparison.
+複数回測定し、単発のコールドスタートではなく代表値を比較します。空のエディタの headless 起動であり、対話操作の遅延・LSP 子プロセス込みのメモリではありません。実プロジェクトの負荷は別に測ります。単一 runner の結果を CI の性能閾値としたり、比較だけのためにツールを追加したりしません。
 
-The same configuration is used inside Dev Containers and does not
-require a GUI.
+Dev Container 内でも同じ設定を使用し、GUI は不要です。
