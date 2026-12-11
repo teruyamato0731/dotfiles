@@ -16,6 +16,10 @@ end)
 
 require("appearance").apply_to_config(config)
 
+-- The custom formatter supplies a one-based tab number.
+config.show_tab_index_in_tab_bar = false
+require("tab_title")
+
 -- ---------------------------------------------------------------------------
 -- Terminal behavior
 -- ---------------------------------------------------------------------------
