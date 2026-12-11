@@ -1,102 +1,82 @@
-# Git configuration and helpers
+# Git の設定と操作
 
-The custom Git configuration is stored in
-<code>.config/git/dotfiles.gitconfig</code>. mise links the Git configuration directory to <code>~/.config/git</code>.
-After installation, run the personal setup task manually in a new shell:
+## 共有設定と個人設定
+
+共有 Git 設定は `.config/git/dotfiles.gitconfig` にあり、mise が設定ディレクトリを `~/.config/git` にリンクします。
+インストール後、新しいシェルで個人設定タスクを手動実行します。
 
 ~~~bash
 mise -C "$HOME" run setup
 ~~~
 
-It adds the literal `~/.config/git/dotfiles.gitconfig` to the global
-`include.path` only if missing, preserving existing entries. The literal
-tilde keeps the include portable across home directories. Git configuration
-read errors stop the task rather than being treated as missing entries.
-
-Verify the include with:
+タスクはグローバルの `include.path` にリテラルの `~/.config/git/dotfiles.gitconfig` を未登録の場合だけ追加します。他の include は維持し、読み取りエラー時は中断します。チルダを展開せず保存することで HOME が異なる環境でも同じ設定を利用できます。
 
 ~~~bash
 git config --global --get-all include.path
 ~~~
 
-## Author identity
-
-Set your Git author identity yourself when needed:
+Git の author identity は必要に応じて自身で設定します。setup は変更しません。プロジェクトごとに異なる場合はローカル設定を利用してください。
 
 ~~~bash
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ~~~
 
-The setup task does not change either setting. Use project-local Git
-configuration instead if different projects need different identities.
+旧配置（`~/.gitconfig.custom`）から移行する場合は、新しい include を登録後、旧 include が dotfiles 管理の設定を参照していたことを確認してから除去してください。既存の独自設定は残し、読み取りエラーがある場合は修復してから作業します。旧リンクは自動削除されません。詳細は [PR #60 の移行手順](https://github.com/teruyamato0731/dotfiles/pull/60) を参照してください。
 
-## Defaults
+## 既定設定
 
-- Git uses <code>code --wait</code> as its editor.
-- New branches are automatically configured to track their remote when
-  pushed.
-- Git's normal pager is delta with dark colors, line numbers, hyperlinks, and
-  <code>n</code>/<code>N</code> navigation between diff sections.
-- Merge conflicts use the <code>zdiff3</code> conflict style.
+- エディタは `code --wait`、新規リポジトリの既定ブランチは main。
+- push 時、新規ブランチの追跡先を自動設定。
+- ページャは delta（ダーク表示、行番号、ハイパーリンク、n/N による差分移動）。
+- コンフリクト表示は zdiff3。
 
-## GitHub authentication
+## GitHub 認証
 
-Git uses GitHub CLI as the credential helper for `github.com`
-and `gist.github.com`.
+github.com と gist.github.com の credential helper に GitHub CLI を使用します。PATH から gh を解決するため、mise によるバージョン更新に追従します。
 
-The helper resolves `gh` through `PATH` rather than using an
-absolute executable path, so it remains valid across mise-managed
-version upgrades.
+setup は `gh auth status --hostname github.com --active` を確認し、成功すればログインを省略します。失敗時のみ以下を実行します。
 
-The manual setup task checks the active account on github.com with
-`gh auth status --hostname github.com --active`. If authentication is
-unavailable or invalid, it runs
-`gh auth login --hostname github.com --git-protocol ssh --web`.
-Follow the interactive prompts, including any SSH key prompts. If the active
-account is valid, login is skipped and its existing configuration is kept.
-Running `gh auth setup-git` is unnecessary because the credential helper
-is already configured.
+~~~bash
+gh auth login --hostname github.com --git-protocol ssh --web
+~~~
 
-## Aliases
+ブラウザ認証や SSH 鍵に関するプロンプトに従ってください。既存認証を削除する必要はありません。
+credential helper は共有設定に含まれるため `gh auth setup-git` は不要です。
+setup と bootstrap の違いは [ツール管理](tools.md#個人設定) を参照してください。
 
-| Command | Action |
+## エイリアス
+
+| コマンド | 操作 |
 | --- | --- |
-| <code>git aliases</code> | Print the configured aliases in a sorted list |
-| <code>git b</code> | List branches without the pager |
-| <code>git graph</code> | Show all branches, tags, remotes, and the commit graph |
-| <code>git pp</code> | Pull with pruning |
-| <code>git rpull</code> | Pull with rebase |
-| <code>git ss</code> / <code>git sp</code> | Stash push including untracked files / pop |
-| <code>git fixup [COMMIT]</code> | Select a recent commit with fzf and create a fixup commit |
-| <code>git rb [COMMIT]</code> | Select a rebase target with fzf and start an autosquashing interactive rebase |
-| <code>git fpush</code> | Push with force-with-lease |
-| <code>git undo</code> | Reset HEAD to its parent with mixed reset |
-| <code>git linetotal</code> | Count lines in tracked files |
+| `git aliases` | エイリアスをソートして一覧表示 |
+| `git b` | ページャなしでブランチ一覧を表示 |
+| `git bd` | ブランチ削除（branch -d） |
+| `git cp` | cherry-pick |
+| `git graph` | ブランチ・タグ・リモート・コミットグラフを表示 |
+| `git pp` | prune 付き pull |
+| `git rpull` | rebase 付き pull |
+| `git ss` / `git sp` | 未追跡ファイルを含む stash / pop |
+| `git fixup [COMMIT]` | fzf でコミットを選択して fixup コミットを作成 |
+| `git rb [COMMIT]` | fzf で rebase 対象を選択し autosquash 付き対話 rebase |
+| `git fpush` | force-with-lease 付き push |
+| `git undo` | 親コミットへ mixed reset |
+| `git linetotal` | 追跡ファイルの行数を集計 |
+| `git update` | submodule を再帰的に初期化・更新（4並列） |
 
-The <code>git amend</code> command is provided by the
-<code>bin/git-amend</code> helper. It opens a fzf list of changed files,
-supports staging from the selector, and then amends the latest commit without
-changing its message.
+`git amend`（`bin/git-amend`）は変更ファイルを fzf で表示し、選択したファイルを stage して、メッセージを変更せず直前のコミットを amend します。
 
-## Worktrees
+## worktree
 
-<code>git wsw</code> is provided by <code>bin/git-wsw</code>. It:
+`git wsw`（`bin/git-wsw`）は次の手順で作業用ディレクトリを開きます。
 
-1. fetches and lists remote branches with fzf;
-2. ignores symbolic HEAD entries and branches containing <code>archive</code>
-   or <code>wip</code>;
-3. creates a sibling directory named
-   <code>&lt;repository&gt;.worktrees/&lt;branch-with-slashes-replaced&gt;</code>;
-4. opens the worktree in VS Code.
+1. リモートブランチを fetch し、fzf で選択する。
+2. リモートのシンボリック HEAD、archive・wip を含むブランチは除外する。
+3. 隣接ディレクトリ `<repository>.worktrees/<branch-name>` に worktree を作成する（ブランチ名の `/` は `-` に置換、`#` は除去）。
+4. VS Code で開く（直下に .code-workspace があればそのファイルを優先）。
 
-If the worktree already exists, the command opens it without creating a
-second copy. The helper expects GitHub-style <code>origin</code> remotes,
-<code>fd</code>, fzf, and the <code>code</code> command.
+既存 worktree は再利用します。origin、fd、fzf、code CLI が必要です。外部コマンドのため、呼び出し元シェルの cwd は変化しません。
 
-## lazygit and delta
+## lazygit・delta
 
-The <code>lg</code> shell function starts lazygit and follows its final
-repository directory on successful exit. Its UI-specific settings and pager
-choices are described in the [lazygit guide](lazygit.md). Terminal
-<code>git diff</code> continues to use delta directly.
+`lg` は lazygit の正常終了時に最終リポジトリへ移動するシェル関数です。操作とページャ設定は [lazygit](lazygit.md) を参照してください。通常の `git diff` では delta を直接使用します。

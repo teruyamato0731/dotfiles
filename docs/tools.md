@@ -1,155 +1,123 @@
-# CLI tools and common workflows
+# ツール管理・CLI の使い方
 
-The installer provides a small Ubuntu base system and uses mise for the
-versioned command-line tools. The shared tool list is defined in
-<code>.config/mise/config.toml</code>, so both the <code>dev</code> and
-<code>host</code> profiles receive the same development tools. The
-<code>host</code> profile adds physical-host components such as fonts, tio,
-and WezTerm.
+インストーラは Ubuntu の基本パッケージを導入し、mise で開発ツールを管理します。
+共有設定は `.config/mise/config.toml` にあり、dev・host の両プロファイルで利用します。host は物理ホスト用のフォント・tio・WezTerm を追加します。
 
-## Bootstrap and profiles
+## bootstrap とプロファイル
 
-To reapply the mise configuration and setup tasks to an existing installation,
-select the appropriate profile:
+既存環境に設定・ツールを再適用する場合は適切なプロファイルを選びます。
 
-```bash
+~~~bash
 mise -C "$HOME" -E dev bootstrap
 mise -C "$HOME" -E host bootstrap
-```
+~~~
 
-The dev profile uses the shared configuration; host additionally loads
-`config.host.toml`. The built-in bootstrap applies the declarative resources
-and then runs the selected `bootstrap` task.
+dev は共有設定、host は追加で `config.host.toml` を読み込みます。組み込みの bootstrap は宣言的リソースの適用後、選択された bootstrap タスクを実行します。
 
-To rerun only the additional setup tasks after packages, tools and dotfiles
-are in place:
+パッケージ・ツール・dotfiles の導入後、追加構築タスクのみを再実行するには次を使います。
 
-```bash
+~~~bash
 mise -C "$HOME" run bootstrap:dev
 mise -C "$HOME" run bootstrap:host
-```
+~~~
 
-The host task depends on the dev task and adds fonts, tio and WezTerm.
-Running it directly does not activate the host configuration or apply
-mise's declarative bootstrap resources.
+host タスクは dev に依存し、フォント・tio・WezTerm を追加します。直接実行しても host 設定の選択や宣言的リソースの適用は行いません。
 
-## Personal setup
+## 個人設定
 
-After installation, run the following command manually in a new shell:
+インストール後は新しいシェルで手動実行します。
 
-```bash
+~~~bash
 mise -C "$HOME" run setup
-```
+~~~
 
-This interactive task registers the shared Git configuration and authenticates
-with GitHub CLI when needed. Neither bootstrap profile, the installer, nor
-Docker and Dev Container builds run it automatically. See the
-[Git guide](git.md) for the details and optional author identity settings.
+共有 Git 設定の include と必要な GitHub 認証を行う対話タスクです。
+インストーラ、bootstrap、Docker ビルド、Dev Container 作成時には自動実行しません。[Git](git.md) を参照してください。
 
-## Tool groups
+## ツールの構成
 
-The main groups installed by this repository are:
-
-| Group | Tools |
+| 分類 | ツール |
 | --- | --- |
-| Ubuntu packages | bash-completion, zsh, git, curl, gpg, file, unzip, 7zip, tree, htop, and jq |
-| C/C++ development (APT via mise bootstrap) | build-essential, cmake, libgtest-dev, ccache, clangd-22, and clang-format-22 |
-| File and text tools | eza, bat, ripgrep (<code>rg</code>), fd, bottom (<code>btm</code>), and jq |
-| GitHub and repository tools | GitHub CLI (<code>gh</code>), ghq, delta, lazygit, act, and fzf |
-| Development tools | mise, uv, edit, Neovim, ty, Ruff, Tombi, Tree-sitter CLI, and Starship |
-| Terminal file management | Yazi |
+| Ubuntu 基本パッケージ | bash-completion、zsh、git、curl、gpg、file、unzip、7zip、tree、htop、jq |
+| C/C++（mise bootstrap 経由の APT） | build-essential、cmake、libgtest-dev、ccache、clangd-22、clang-format-22 |
+| ファイル・テキスト | eza、bat、ripgrep（rg）、fd、bottom（btm）、jq |
+| GitHub・リポジトリ | gh、ghq、delta、lazygit、act、fzf |
+| 開発 | mise、uv、edit、Neovim、Codex、ty、Ruff、Tombi、Tree-sitter CLI、Starship、usage |
+| ファイル管理 | Yazi |
 
-C/C++ development packages are declared in `[bootstrap.packages]` in the
-shared mise configuration and installed through APT during bootstrap. Both
-profiles retain the existing compiler, CMake, GoogleTest, and ccache packages.
-clangd and clang-format select LLVM major version 22; patch releases follow
-Ubuntu's repositories. Existing project-specific compiler, build, and library
-requirements still belong in each project. The `latest` declarations install
-missing packages; ordinary bootstrap does not upgrade every installed package.
+C/C++ は共有設定の `[bootstrap.packages]` で宣言し、APT で導入します。clangd・clang-format は LLVM 22 系を指定し、パッチバージョンは Ubuntu のリポジトリに従います。latest は不足パッケージの導入用であり、通常の bootstrap は全パッケージの一括更新を行いません。
+コンパイラ・ビルド・ライブラリ・フォーマットの個別要件は各プロジェクトで管理します。
 
-To apply the C/C++ package declarations to an existing installation:
-
-```bash
+~~~bash
 mise -C "$HOME" bootstrap packages apply --manager apt --yes
 mise -C "$HOME" bootstrap packages status --missing
 clangd-22 --version
 clang-format-22 --version
-```
+~~~
 
-Versions of mise-managed tools are pinned in the mise configuration. Use <code>mise ls</code> to
-inspect the active versions and <code>mise which COMMAND</code> to locate the
-binary selected by mise.
+mise 管理ツールのバージョンは設定で固定します。 `mise ls` で有効なバージョンを、`mise which COMMAND` で実体を確認できます。
+Tombi は TOML の独立ツールとしても `tombi lint file.toml`、`tombi format --check file.toml` で利用できます。[Neovim](nvim.md) 参照。
 
-Tombi is also available as a standalone TOML development tool:
-`tombi lint file.toml` and `tombi format --check file.toml`.
-Its version is pinned through aqua. Project-specific formatting and lint
-configuration remains project-owned; see [Neovim](nvim.md) for LSP usage.
+## VS Code
 
-## Shell aliases
+ワークスペース推奨拡張機能（`.vscode/extensions.json`）と Dev Container 内で導入する拡張機能（`.devcontainer/devcontainer.json`）は用途別に管理します。
 
-The shared aliases are available in Bash and zsh:
-
-| Alias | Expansion | Use |
+| 拡張機能 ID | 推奨 | コンテナ内自動導入 |
 | --- | --- | --- |
-| <code>ls</code> | <code>eza --group-directories-first --icons</code> | Colored directory listing |
-| <code>ll</code> | <code>ls -l --git</code> | Long listing with Git status |
-| <code>la</code> | <code>ls -la --git</code> | Long listing including hidden files |
-| <code>lt</code> | <code>ls -l --tree --git</code> | Tree listing with Git status |
-| <code>grep</code> | <code>grep --color=auto</code> | Colored grep output |
-| <code>cat</code> | <code>bat --paging=never</code> | Syntax-highlighted file output without a pager |
+| tombi-toml.tombi | ○ | ○ |
+| timonwong.shellcheck | ○ | ○ |
+| yzhang.markdown-all-in-one | ○ | ○ |
+| ms-vscode-remote.remote-containers | ○ | — |
+| docker.docker | ○ | — |
 
-The default editor environment is <code>edit</code>. Git itself is configured
-to use <code>code --wait</code>; see the [Git guide](git.md) for the
-distinction. Use <code>nvim</code> explicitly for the Neovim environment;
-see the [Neovim guide](nvim.md).
+既に導入済みの拡張機能は削除しません。利用方法は [README](../README.md#dockerdev-container-での利用) を参照してください。
 
-## Repository and search workflows
+## シェルエイリアス
 
-The following commands and shell functions are available after shell setup.
+Bash・zsh 共通で使用できます。
 
-### Shell functions
+| エイリアス | 展開 | 用途 |
+| --- | --- | --- |
+| ls | `eza --group-directories-first --icons` | ディレクトリ優先の一覧 |
+| ll | `ls -l --git` | Git 状態付き詳細一覧 |
+| la | `ls -la --git` | 隠し項目を含む詳細一覧 |
+| lt | `ls -l --tree --git` | ツリーと Git 状態 |
+| grep | `grep --color=auto` | 色付き検索 |
+| cat | `bat --paging=never` | ページャなしの構文強調表示 |
 
-The functions <code>gcd</code>, <code>y</code>, and <code>lg</code> are defined in
-<code>.config/shell/functions.sh</code> and sourced by Bash and zsh:
+EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git.md)・[Neovim](nvim.md) 参照。
 
-| Command | Usage |
+## リポジトリ操作・検索
+
+| シェル関数 | 操作 |
 | --- | --- |
-| <code>gcd [QUERY]</code> | Select a ghq repository with fzf and change to it. Press <code>Ctrl-O</code> in the selector to open the repository in VS Code. |
-| <code>y [ARGS...]</code> | Start Yazi and apply its final directory to the current shell; see the [Yazi guide](yazi.md). |
-| <code>lg [ARGS...]</code> | Start lazygit and follow its final repository directory on successful exit; see the [lazygit guide](lazygit.md). |
+| `gcd [QUERY]` | ghq リポジトリを fzf で選択し移動。選択画面の Ctrl+O で VS Code を開く（.code-workspace があれば優先） |
+| `y [ARGS...]` | Yazi を起動し終了ディレクトリへ移動 |
+| `lg [ARGS...]` | lazygit を起動し正常終了時の最終リポジトリへ移動 |
 
-### Commands under <code>~/dotfiles/bin</code>
+共通関数は `.config/shell/functions.sh` から読み込みます。[Bash・zsh・fzf](shell.md)・[Yazi](yazi.md)・[lazygit](lazygit.md) 参照。
 
-These commands are available through the mise-managed PATH:
+### ~/dotfiles/bin のコマンド
 
-| Command | Usage |
+| コマンド | 操作 |
 | --- | --- |
-| <code>gg [QUERY]</code> | Search the authenticated user's GitHub repositories and clone the selected repository with ghq. Authenticate first using the personal setup task or <code>gh auth login</code>. |
-| <code>gsw [QUERY]</code> | Select a local or remote branch and switch to it. Press <code>Ctrl-Q</code> to create a new branch from the current query. |
-| <code>git wsw [QUERY]</code> | Select a remote branch, create a sibling worktree, and open it in VS Code. Existing worktrees are reused. |
-| <code>rgf [QUERY...]</code> | Interactively search files with ripgrep and fzf, preview the selected line with bat, and press <code>Ctrl-O</code> to open it in VS Code. |
-| <code>bathelp COMMAND [ARG...]</code> | Render a command's help output with bat. |
-| <code>batdiff</code> | Show the current Git diff through bat. |
-| <code>cab USERNAME</code> | Generate a GitHub Co-Authored-By trailer for a user. |
+| `gg [QUERY]` | 認証済みユーザーの GitHub リポジトリを検索して ghq で clone（事前認証が必要） |
+| `gsw [QUERY]` | ローカル・リモートブランチの切替。Ctrl+Q で入力名の新規ブランチ作成 |
+| `git wsw [QUERY]` | リモートブランチを選び隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
+| `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
+| `bathelp COMMAND [ARG...]` | ヘルプ出力を bat で表示 |
+| `batdiff` | 現在の Git 差分を bat で表示 |
+| `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
 
-The fzf selectors use a reverse layout and previews by default. The
-keybindings shared with the shell are documented in
-[Bash, zsh, and fzf](shell.md).
+fzf の選択画面は reverse レイアウトとプレビューを利用します。
 
-## Standalone tools
+## その他のツール
 
-The remaining tools keep their upstream command-line interfaces:
+- gh：GitHub 操作・認証。
+- ghq list / ghq get：リポジトリ管理。
+- btm：対話型リソースモニタ。
+- uv：Python 環境・パッケージ実行。
+- act：Docker が利用可能な環境で GitHub Actions をローカル実行。mise が本体を導入するため gh-act 拡張は不要。
+- yazi / y：ファイル管理。
 
-- Use <code>gh</code> for GitHub operations and authentication.
-- Use <code>ghq list</code> and <code>ghq get</code> for repository management.
-- Use <code>btm</code> for an interactive resource monitor.
-- Use <code>uv</code> for Python environments and package execution.
-- Use <code>act</code> to run GitHub Actions locally when Docker access is
-  available. mise installs the standalone binary; no gh-act extension is
-  required.
-- Use <code>yazi</code> or the <code>y</code> wrapper for terminal file
-  management.
-
-The more specialized configuration is documented separately:
-[Git](git.md), [lazygit](lazygit.md), [Yazi](yazi.md), and
-[WezTerm](wezterm.md).
+[WezTerm](wezterm.md) には端末・Docker の連携設定を記載しています。

@@ -2,97 +2,104 @@
 
 # dotfiles
 
-***My dotfiles for Ubuntu 26.04 LTS.***
+***Ubuntu 26.04 LTS 向けの個人用 dotfiles***
 
 [![Open in Dev Containers](https://img.shields.io/static/v1?label=Dev%20Containers&message=Open&color=blue&logo=visualstudiocode)](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/teruyamato0731/dotfiles)
-[![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu%2026.04-orange?logo=ubuntu&logoColor=white
-)](https://releases.ubuntu.com/26.04/)
+[![Ubuntu 26.04](https://img.shields.io/badge/Ubuntu%2026.04-orange?logo=ubuntu&logoColor=white)](https://releases.ubuntu.com/26.04/)
 [![license](https://img.shields.io/github/license/teruyamato0731/dotfiles)](https://github.com/teruyamato0731/dotfiles/blob/main/LICENSE)
 [![CI](https://github.com/teruyamato0731/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/teruyamato0731/dotfiles/actions/workflows/ci.yml)
 
 </div>
 
-## Installation
+## 概要
 
-<details><summary>Prerequisites</summary>
+mise を中心に、Ubuntu 26.04 LTS の開発ツールと設定を管理します。
+Bash・zsh、Git、fzf、Yazi、lazygit、Neovim の共通開発環境に加え、物理ホスト向けに WezTerm やフォントを導入できます。
 
-- `bash`
-- `sudo`
-- `apt-get`
-- `git` or `wget` or `curl`
+## インストール
 
-```bash
+### 前提条件
+
+- Bash、sudo、apt-get
+- Git（リポジトリをクローンする場合）、または curl・wget のいずれか
+
+~~~bash
 sudo apt-get update
 sudo apt-get install -y git
-```
+~~~
 
-</details>
+### プロファイル
 
-Clone this repository and run the installation script:
+| プロファイル | 用途 |
+| --- | --- |
+| `dev`（既定） | コンテナ・リモート環境を含む共通開発環境 |
+| `host` | dev に加えてフォント・tio・WezTerm を導入する物理ホスト向け環境 |
 
-```bash
+### インストール手順
+
+物理ホストでは次のコマンドを実行します。CLI 中心の環境では末尾を `dev` に変更してください。
+
+~~~bash
 git clone https://github.com/teruyamato0731/dotfiles.git ~/dotfiles
 ~/dotfiles/install.sh host
-```
+~~~
 
-Or use curl:
+<details><summary>curl・wget を使う場合</summary>
 
-```bash
+~~~bash
 curl -fsSL https://raw.githubusercontent.com/teruyamato0731/dotfiles/main/install.sh | bash -s -- host
-```
-
-Or use wget:
-
-```bash
 wget -qO- https://raw.githubusercontent.com/teruyamato0731/dotfiles/main/install.sh | bash -s -- host
-```
+~~~
 
-<details><summary>Profiles</summary>
-
-The installation profile defaults to `dev`, which installs the CLI-focused development environment. Use the `host` profile on a physical Ubuntu host to also install fonts, `tio`, and WezTerm:
-
-```bash
-~/dotfiles/install.sh dev
-~/dotfiles/install.sh host
-```
-
-When piping the script to Bash, pass the profile after `bash -s --`, for example:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/teruyamato0731/dotfiles/main/install.sh | bash -s -- dev
-wget -qO- https://raw.githubusercontent.com/teruyamato0731/dotfiles/main/install.sh | bash -s -- host
-```
+パイプ経由でもプロファイルは `bash -s --` の後に指定します。
+dev を使用する場合は `host` を `dev` に置き換えます。
 
 </details>
 
-## Try on Docker
+インストーラは APT パッケージ、mise、設定のシンボリックリンクを準備し、mise bootstrap でツールやプラグインを導入します。更新や再適用については [ツール管理](docs/tools.md) を参照してください。
 
-You can try these dotfiles in a Docker container without installing them on your host system:
+### インストール後の個人設定
 
-```bash
+新しいシェルを開き、必要に応じて手動で実行します。
+
+~~~bash
+mise -C "$HOME" run setup
+~~~
+
+共有 Git 設定の include を未登録の場合だけ追加し、GitHub CLI の有効な認証がない場合にブラウザ認証（Git の通信方式は SSH）を開始します。
+このタスクはインストーラ・bootstrap・Docker ビルド・Dev Container の自動構築からは実行されません。
+Git の author identity は必要に応じて個別に設定してください。詳細は [Git](docs/git.md) を参照してください。
+
+## Docker・Dev Container での利用
+
+### Docker
+
+ホストに直接インストールせず、公開イメージを試すことができます。
+
+~~~bash
 docker run --rm -it ghcr.io/teruyamato0731/dotfiles:latest bash
-```
+~~~
 
-## Try on Dev Containers
+### Dev Container
 
-To use Dev Containers, first install the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension for VS Code by running the command:
+VS Code に [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) 拡張機能を導入します。
 
-```bash
+~~~bash
 code --install-extension ms-vscode-remote.remote-containers
-```
-
-Then, open the command palette (Ctrl+Shift+P) and select **Dev Containers: Open Workspace in Container...**.
-
-```bash
 git clone https://github.com/teruyamato0731/dotfiles.git ~/dotfiles
 code ~/dotfiles
-```
+~~~
 
-<details><summary>Apply to all Dev Containers</summary>
+コマンドパレット（Ctrl+Shift+P）から Dev Containers: Reopen in Container を実行します。
+既存のワークスペースを選択して開く場合は Open Workspace in Container... も利用できます。
+コンテナ作成時に `./install.sh`（dev）が実行されます。
 
-To have these dotfiles applied automatically inside every VS Code Dev
-Container you open, add the following to your VS Code user settings (Open
-Settings → Open Settings (JSON)):
+VS Code のワークスペース推奨拡張機能は Tombi、ShellCheck、Markdown All in One、Dev Containers、Docker です。
+Dev Container 内で自動導入する拡張機能は前者3件です。詳細は [ツール管理](docs/tools.md#vs-code) を参照してください。
+
+<details><summary>すべての Dev Container に dotfiles を適用する場合</summary>
+
+VS Code のユーザー設定（Open Settings (JSON)）に以下を追加します。
 
 ~~~json
 {
@@ -104,47 +111,17 @@ Settings → Open Settings (JSON)):
 
 </details>
 
-### WezTerm and Docker
+WezTerm からの Docker 接続、タブ・ペイン操作は [WezTerm](docs/wezterm.md) を参照してください。
 
-The Docker tab, pane, and container-selection workflow is documented in
-[WezTerm and Docker integration](docs/wezterm.md).
+## ドキュメント
 
-## Features
-
-The installer configures a shared CLI-focused environment with mise and
-shell integrations for Bash and zsh. Neovim is available in both profiles
-with fuzzy search, file management, Git signs, a statusline, Tree-sitter
-highlighting, and native LSP support for C/C++, Python, and TOML. Its
-seven locked plugins and managed parsers are synchronized during
-bootstrap. The default editor remains <code>edit</code>; Neovim and
-VS Code can coexist. See the Neovim guide for updates, keybindings,
-supported languages and troubleshooting.
-Detailed usage is organized by workflow:
-
-- [CLI tools and common workflows](docs/tools.md)
-- [Bash, zsh, and fzf](docs/shell.md)
-- [Git configuration and helpers](docs/git.md)
-- [WezTerm and Docker integration](docs/wezterm.md)
+- [ツール管理・CLI の使い方](docs/tools.md)
+- [Bash・zsh・fzf](docs/shell.md)
+- [Git](docs/git.md)
+- [zsh の設定詳細](docs/zsh.md)
+- [WezTerm・Docker](docs/wezterm.md)
 - [Neovim](docs/nvim.md)
 - [Yazi](docs/yazi.md)
 - [lazygit](docs/lazygit.md)
-- [zsh configuration details](docs/zsh.md)
 
-See the [documentation index](docs/README.md) for the complete guide list.
-
-## After Installation
-
-Start a new shell and run the personal setup task manually:
-
-```bash
-mise -C "$HOME" run setup
-```
-
-It adds the shared Git configuration include if missing and starts browser-based
-GitHub CLI authentication with SSH selected as the Git protocol if no valid
-active account exists.
-The task is interactive and is not run by the installer or bootstrap,
-including Docker builds and Dev Container creation.
-
-Set your Git author identity separately if needed. See the
-[Git guide](docs/git.md) for details.
+[ドキュメント一覧](docs/README.md)・[開発規約](AGENTS.md) も参照してください。

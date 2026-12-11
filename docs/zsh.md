@@ -1,132 +1,78 @@
-# zsh configuration
+# zsh の設定
 
-The zsh configuration is split into small files under
-<code>.config/zsh</code>. mise links the directory to
-<code>~/.config/zsh</code> and links the repository's
-<code>.config/zsh/.zshenv</code> to <code>~/.zshenv</code>.
+設定は `.config/zsh` に分割して配置します。mise はこのディレクトリを `~/.config/zsh` に、リポジトリの `.config/zsh/.zshenv` を `~/.zshenv` にリンクします。
 
-## Startup order
+## 起動順序
 
-| File | Responsibility |
+| ファイル | 役割 |
 | --- | --- |
-| <code>~/.zshenv</code> | Sets <code>ZDOTDIR</code> to the XDG zsh directory and disables Ubuntu's global compinit |
-| <code>~/.config/zsh/.zprofile</code> | Adds <code>~/.local/bin</code> and activates mise for login shells |
-| <code>~/.config/zsh/.zshrc</code> | Sources every matching file under <code>zshrc.d</code> in lexical order |
+| `~/.zshenv` | ZDOTDIR を XDG の zsh 設定ディレクトリに設定し、Ubuntu のグローバル compinit を無効化 |
+| `~/.config/zsh/.zprofile` | ログインシェルで ~/.local/bin を追加し mise を有効化 |
+| `~/.config/zsh/.zshrc` | zshrc.d の *.zsh を名前順に読み込む |
 
-The split keeps the zsh environment source of truth in one place while
-allowing interactive concerns to be changed independently.
+対話シェルの関心事を分割し、設定の管理元を一元化しています。
 
-## Interactive modules
+## 対話シェルのモジュール
 
-| File | Configuration |
+| ファイル | 役割 |
 | --- | --- |
-| <code>10-history.zsh</code> | Stores history under XDG state, shares history, ignores duplicate entries, and keeps 10,000 entries |
-| <code>20-completion.zsh</code> | Loads mise-generated completions, compinit, case-flexible matching, and fzf-tab previews |
-| <code>30-zle.zsh</code> | Sets emacs-style editing, history search arrows, word movement, and word deletion |
-| <code>40-environment.zsh</code> | Adds <code>~/.local/bin</code> and activates mise |
-| <code>50-integrations.zsh</code> | Loads fzf, fzf-tab, and the shared shell functions |
-| <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, lazygit, and external editor widgets |
-| <code>80-prompt.zsh</code> | Starts Starship when it is installed |
-| <code>85-wezterm.zsh</code> | Reports project context to WezTerm on directory changes and at each prompt |
-| <code>90-plugins.zsh</code> | Loads autosuggestions first and syntax highlighting last |
+| `10-history.zsh` | XDG state に履歴を保存・共有、重複を抑制、10,000件保持 |
+| `20-completion.zsh` | mise 生成の補完、compinit、柔軟なマッチング、fzf-tab プレビュー |
+| `30-zle.zsh` | emacs 編集、履歴検索、単語移動・削除 |
+| `40-environment.zsh` | ~/.local/bin の追加、mise の有効化 |
+| `50-integrations.zsh` | fzf、fzf-tab、共通シェル関数 |
+| `60-keybindings.zsh` | リポジトリ・worktree・Yazi・lazygit・外部エディタのウィジェット |
+| `80-prompt.zsh` | Starship の起動（導入済みの場合） |
+| `85-wezterm.zsh` | ディレクトリ変更時・プロンプト表示時の WezTerm コンテキスト通知 |
+| `90-plugins.zsh` | autosuggestions、最後に syntax highlighting を読み込む |
 
-The plugin repositories and revisions are pinned in
-<code>.config/mise/config.toml</code>; they are bootstrapped automatically.
+プラグインのリポジトリとリビジョンは `.config/mise/config.toml` で固定し bootstrap で導入します。
 
-## WezTerm project context
+## WezTerm へのプロジェクト名通知
 
-In interactive WezTerm sessions, the chpwd and precmd hooks compute the Git
-worktree root name or current directory name only when PWD changes. They send
-the cached Base64-encoded name as the OSC 1337 user variable
-<code>dotfiles_tab_context</code> on directory changes and at each prompt,
-provided standard output is a terminal. The terminal keeps this name while
-foreground programs run. Directory changes inside ZLE widgets are reported
-immediately when standard output is a terminal. The hooks do not change
-Starship, the shell prompt, ZLE widgets, or OSC 7.
+WezTerm の対話 zsh では chpwd・precmd フックから、Git worktree のルート名（Git 管理外なら現在のディレクトリ名）を通知します。PWD が変化した場合だけ計算し、Base64 化した値を OSC 1337 の `dotfiles_tab_context` として送信します。標準出力が端末でない場合は送信しません。ZLE 内でのディレクトリ変更も標準出力が端末であれば直ちに反映されます。外部アプリの実行中も端末が最後の値を保持します。Starship・プロンプト・ZLE・OSC 7 は変更しません。
+表示規則は [WezTerm のタブタイトル](wezterm.md#プロジェクト中心のタブタイトル) を参照してください。
 
-See [WezTerm tab titles](wezterm.md#project-based-tab-titles) for the
-display and Docker fallback rules.
+## キーバインド
 
-## Keybindings
-
-| Key | Action |
+| キー | 操作 |
 | --- | --- |
-| <code>Ctrl-O</code> | Run the <code>gcd</code> repository selector |
-| <code>Ctrl-]</code> | Run <code>git wsw</code> |
-| <code>Ctrl-X Ctrl-Y</code> | Launch Yazi and apply its final directory |
-| <code>Ctrl-X Ctrl-G</code> | Launch lazygit and apply its final repository directory on successful exit |
-| <code>Ctrl-X Ctrl-E</code> | Edit the command buffer in <code>VISUAL</code> or <code>EDITOR</code>; return without executing |
-| <code>Ctrl-W</code> | Delete the previous word |
-| <code>Alt-D</code> | Delete the next word |
-| <code>Ctrl-Left</code> / <code>Ctrl-Right</code> | Move one word backward or forward |
+| Ctrl+O | gcd |
+| Ctrl+] | git wsw |
+| Ctrl+X Ctrl+Y | Yazi を起動し最終ディレクトリへ移動 |
+| Ctrl+X Ctrl+G | lazygit を起動し正常終了時の最終リポジトリへ移動 |
+| Ctrl+X Ctrl+E | VISUAL / EDITOR で入力バッファを編集し、実行せず戻る |
+| Up / Down | 入力中の文字列に一致する履歴の検索 |
+| Ctrl+W | 前の単語を削除 |
+| Alt+D | 次の単語を削除 |
+| Ctrl+Left / Ctrl+Right | 単語単位で移動 |
 
-After a ZLE widget returns, the prompt is reset so that output from the
-interactive command does not corrupt the current prompt.
+ウィジェット終了後はプロンプトを再描画します。git wsw は VS Code を開く外部コマンドであり、親シェルの cwd を変更しません。
+標準の edit-command-line は複数行にも対応します。保存・終了後、Enter を押して実行します。既定エディタは edit です。Bash との差異は [シェル](shell.md#コマンドライン編集) を参照してください。
 
-The standard <code>edit-command-line</code> widget supports multiline command
-buffers. Save and exit the editor to return the edited text to the prompt,
-then press Enter to execute it. The default editor remains <code>edit</code>.
+## 補完と履歴
 
-## Completion and history
+bootstrap で生成した補完ファイルは既定で `~/.local/share/zsh/site-functions` に保存します。
+大文字小文字を柔軟に照合し、ドット・アンダースコア・ハイフンなどの区切りを考慮します。
+fzf-tab は bat でファイル、eza でディレクトリ、export/unset で環境変数の値をプレビューします。`[` / `]` で補完グループを切り替えます。
 
-Completion files generated during bootstrap are stored under
-<code>~/.local/share/zsh/site-functions</code>. The completion menu supports
-case-flexible matching and separator-aware matching for names containing
-dots, underscores, and hyphens.
+### mise の補完プレビュー
 
-fzf-tab previews files with bat, directories with eza, and exported variables
-with their current values. Press <code>[</code> or <code>]</code> to switch
-completion groups.
+通常の Tab を使用します。ツール名では `mise tool` の情報、バージョン候補では導入済み・有効・要求バージョンとの完全一致を下部の3項目で表示します。未チェックは完全一致しないことを表し、リモートの解決失敗を意味しません。候補切替時にもメタデータと状態行の位置を維持します。latest などのエイリアスやプレフィックスは解決しません。
 
-### mise completion previews
+registry の短縮名（例：fzf）にローカルのバージョン情報がない場合、対応する明示的な backend（例：aqua:junegunn/fzf）も確認します。その場合は `Explicit backend: <name>` を状態行またはメタデータの下に表示し、状態はその backend の識別子に対するものです。mise は両者を別に管理できます。
 
-Use the normal Tab completion with mise. Tool names show the information from
-`mise tool`; version candidates additionally show exact matches against
-installed, active and requested versions using a fixed three-item checklist
-at the bottom. Checked items indicate exact local matches; unchecked items
-indicate no exact match, not a failed remote resolution. The metadata and
-status line stay in the same positions while browsing versions. Prefixes
-and aliases such as `latest` are not resolved by the preview.
+`mise ls-remote <Tab>`、`mise use -g <Tab>`、`mise use fzf@<Tab>`、`mise <Tab>`、`mise tasks <Tab>`、`mise run <Tab>` を試してください。認識したコマンドはヘルプ、タスクは定義を表示します（トップレベルのタスク補完も含む）。
+コマンドの認識には `mise help <command path>` と親コマンドのヘルプの比較を利用します。未知の名前は親と同じヘルプになります。静的な組み込みコマンド一覧や生成済みメタデータキャッシュは持たず、mise 本来のヘルプ色を利用します。ツール・明示的なタスク引数はこの比較を省略します。
+タスクのプレビューは `mise tasks info` を利用し、タスクに --help を渡して実行することはありません。オプション・設定・未知の文脈では補完説明へ、ファイル候補では bat/eza へフォールバックします。入力したコマンドラインは再実行しません。
 
-When a registry shorthand has no local version information, the preview
-also checks its resolved explicit backend (for example, `fzf` and
-`aqua:junegunn/fzf`). If that identity has local versions, it displays them
-with an `Explicit backend: <name>` notice below the status line (or metadata
-for a tool name). The status then refers to that backend, not the shorthand:
-mise can manage the two identifiers separately.
+プレビューでは mise のオフラインモード、自動インストール・自己更新・upgrade 時の削除の無効化、利用可能なら短いタイムアウト、標準入力なしを使用します。Git のネットワーク転送と実験的なリモート Git タスク取得も無効化します。情報がなければ補完説明へ戻ります。通常の補完自体は変更せず、必要に応じてリモートの候補を取得します。プレビューでもプロジェクト設定やローカルキャッシュを読む場合があります。
 
-Try `mise ls-remote <Tab>`, `mise use -g <Tab>`,
-`mise use fzf@<Tab>`, `mise <Tab>`, `mise tasks <Tab>` and
-`mise run <Tab>`. Recognized commands show help and recognized task names
-show their definitions, including top-level task completion. Command help
-is discovered by comparing `mise help <command path>` with its parent's
-help page: unknown names return the same page. This avoids a static list
-of built-in commands or a generated metadata cache, and uses the native
-help colors. Tool and explicit task argument contexts bypass the comparison.
-Task previews use `mise tasks info`, never task execution with `--help`
-(which some tasks forward to their run commands). Options, settings and
-unknown contexts fall back to the completion description; actual file
-candidates use bat or eza when available. The preview never replays the
-typed command line.
+現在のシェルで mise のプレビューのみ無効化するには：
 
-Preview lookups use mise offline mode with automatic installs, self-updates
-and upgrade pruning disabled, a short timeout when available, and no stdin.
-Git network transports are disabled and experimental remote git task fetches
-are disabled for task inspection. Missing cached information falls back to the
-candidate description. The native completion itself is unchanged and can still
-fetch version lists normally. Like native mise inspection, preview lookups may
-read project configuration and mise's local cache.
-
-To disable just these previews for the current shell:
-
-```zsh
+~~~zsh
 zstyle -d ':fzf-tab:complete:mise:*' fzf-preview
-```
+~~~
 
-History is stored under <code>~/.local/state/zsh/history</code> by default.
-If <code>XDG_STATE_HOME</code> is set, zsh uses that directory instead.
-
-If the completion cache becomes stale, close the shell and remove the
-generated file at <code>~/.cache/zsh/zcompdump</code> by default before
-starting zsh again. If <code>XDG_CACHE_HOME</code> is set, the cache follows
-that directory instead.
+履歴は既定で `~/.local/state/zsh/history`、XDG_STATE_HOME 指定時はその配下に保存します。
+補完キャッシュが古い場合はシェルを終了し、既定の `~/.cache/zsh/zcompdump`（XDG_CACHE_HOME 指定時はその配下）を削除して新しい zsh を起動してください。
