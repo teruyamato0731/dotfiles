@@ -41,9 +41,12 @@ test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" =
 # Verify the external editor binding after all zsh integrations load.
 zsh -ic '[[ "$(bindkey "^X^E")" == *" edit-command-line" ]]'
 
-# Verify the WezTerm context hook is registered in an interactive shell.
+# Verify both WezTerm context hooks are registered in an interactive shell.
 zsh -n "${repo}/.config/zsh/zshrc.d/85-wezterm.zsh"
-TERM_PROGRAM=WezTerm zsh -ic '(( ${precmd_functions[(Ie)_dotfiles_wezterm_tab_context]} ))'
+TERM_PROGRAM=WezTerm zsh -ic '
+  (( ${chpwd_functions[(Ie)_dotfiles_wezterm_tab_context]} )) &&
+  (( ${precmd_functions[(Ie)_dotfiles_wezterm_tab_context]} ))
+'
 
 bash "${repo}/script/check_completions.sh"
 bash "${repo}/script/check_nvim.sh"

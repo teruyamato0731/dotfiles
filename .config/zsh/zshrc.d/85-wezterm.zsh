@@ -4,6 +4,8 @@ typeset -g _dotfiles_tab_pwd=''
 typeset -g _dotfiles_tab_context=''
 
 _dotfiles_wezterm_tab_context() {
+  [[ -t 1 ]] || return 0
+
   if [[ $_dotfiles_tab_pwd != "$PWD" ]]; then
     local root name
     root=$(command git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
@@ -19,9 +21,10 @@ _dotfiles_wezterm_tab_context() {
     _dotfiles_tab_pwd=$PWD
   fi
 
-  # Re-send the cached value at each prompt, including after nested shells.
+  # Notify on directory changes and re-send at each prompt after nested shells.
   printf '\033]1337;SetUserVar=dotfiles_tab_context=%s\007' "$_dotfiles_tab_context"
 }
 
 autoload -Uz add-zsh-hook
+add-zsh-hook chpwd _dotfiles_wezterm_tab_context
 add-zsh-hook precmd _dotfiles_wezterm_tab_context

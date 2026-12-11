@@ -27,7 +27,7 @@ allowing interactive concerns to be changed independently.
 | <code>50-integrations.zsh</code> | Loads fzf, fzf-tab, and the shared shell functions |
 | <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, lazygit, and external editor widgets |
 | <code>80-prompt.zsh</code> | Starts Starship when it is installed |
-| <code>85-wezterm.zsh</code> | Reports project context to WezTerm at each prompt |
+| <code>85-wezterm.zsh</code> | Reports project context to WezTerm on directory changes and at each prompt |
 | <code>90-plugins.zsh</code> | Loads autosuggestions first and syntax highlighting last |
 
 The plugin repositories and revisions are pinned in
@@ -35,13 +35,14 @@ The plugin repositories and revisions are pinned in
 
 ## WezTerm project context
 
-In interactive WezTerm sessions, a precmd hook computes the Git worktree
-root name or current directory name only when PWD changes. It sends the
-cached Base64-encoded name as the OSC 1337 user variable
-<code>dotfiles_tab_context</code> at each prompt. The terminal keeps this
-name while foreground programs run. The hook does not change Starship,
-the shell prompt, ZLE widgets, or OSC 7. A directory change made inside a
-ZLE widget is reported at the next normal prompt.
+In interactive WezTerm sessions, the chpwd and precmd hooks compute the Git
+worktree root name or current directory name only when PWD changes. They send
+the cached Base64-encoded name as the OSC 1337 user variable
+<code>dotfiles_tab_context</code> on directory changes and at each prompt,
+provided standard output is a terminal. The terminal keeps this name while
+foreground programs run. Directory changes inside ZLE widgets are reported
+immediately when standard output is a terminal. The hooks do not change
+Starship, the shell prompt, ZLE widgets, or OSC 7.
 
 See [WezTerm tab titles](wezterm.md#project-based-tab-titles) for the
 display and Docker fallback rules.

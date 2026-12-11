@@ -68,8 +68,9 @@ Alt-1 through Alt-9. For example:
 A manually set tab title overrides the automatic name and suffix. The tab
 number remains visible. Otherwise, interactive zsh running in WezTerm
 publishes the Git worktree root name (or current directory name outside Git)
-at each prompt. The root directory is shown as `/` and home as `~`.
-This name remains visible while applications run. Without shell context,
+on directory changes (including those inside ZLE widgets) and at each prompt,
+when standard output is a terminal. The root directory is shown as `/` and
+home as `~`. This name remains visible while applications run. Without shell context,
 the formatter uses the current directory name, then the pane title.
 
 On the host, the foreground executable name can add a suffix for nvim,
