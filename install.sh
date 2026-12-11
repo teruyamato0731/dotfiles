@@ -8,8 +8,8 @@ set -euo pipefail
 #   - apt-get
 # Usage:
 #   ./install.sh [dev|host]
-# After running the script, please execute the following command:
-#   git config --global --add include.path '~/.config/git/dotfiles.gitconfig'
+# After installation, start a new shell and run personal setup manually:
+#   mise -C "$HOME" run setup
 
 # Logging functions
 info() {
@@ -125,14 +125,9 @@ bootstrap_mise() {
 }
 
 post_instructions() {
-  info "Dotfiles installation and setup completed successfully."
-
-  # Require a portable home-relative path for shared Git configurations.
-  if ! git config --global --get-all include.path |
-    grep -Fx -- \~/.config/git/dotfiles.gitconfig >/dev/null; then
-    echo "Please run the following command to include the custom git configuration:"
-    printf "  git config --global --add include.path '~/.config/git/dotfiles.gitconfig'\n"
-  fi
+  info "Dotfiles installation completed successfully."
+  echo "Start a new shell and run the following command for personal setup:"
+  printf '  mise -C "$HOME" run setup\n'
 }
 
 main() {
