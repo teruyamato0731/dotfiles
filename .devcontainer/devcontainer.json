@@ -24,9 +24,9 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "yzhang.markdown-all-in-one",
-        "docker.docker",
-        "timonwong.shellcheck"
+        "tombi-toml.tombi",
+        "timonwong.shellcheck",
+        "yzhang.markdown-all-in-one"
       ]
     }
   }

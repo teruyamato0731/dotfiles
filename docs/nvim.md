@@ -288,7 +288,7 @@ their own compilation database and any required clangd configuration.
 
 Use `:LspClangdSwitchSourceHeader` to switch a source/header pair.
 Formatting uses clangd's built-in formatting and the project's .clang-format.
-The repository's example C++ style is not forced onto unrelated projects.
+Manage formatting settings in each project; no shared C/C++ style is imposed.
 
 ### Python
 
