@@ -25,24 +25,49 @@ if [ -z "$branch" ]; then
 fi
 
 # worktreeのルートディレクトリ（.gitのある場所）の親を取得
-repo_root="$(git rev-parse --git-common-dir | xargs dirname)"
+git_common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+repo_root="$(dirname -- "$git_common_dir")"
 cd "$repo_root" || exit 1
 
 # ディレクトリ名の生成
 repo_name="$(basename "$PWD")"
 safe_branch_name="$(echo "$branch" | sed -e 's|/|-|g' -e 's|#||g')"
 worktree_path="${repo_name}.worktrees/${safe_branch_name}"
+target="../$worktree_path"
+
+reject_target() {
+  printf 'Cannot reuse worktree %s: %s\n' "$target" "$1" >&2
+  exit 1
+}
 
 # worktreeの作成または移動
-if [ ! -d "../$worktree_path" ]; then
-  echo "Creating worktree: ../$worktree_path"
-  git worktree add "../$worktree_path" "$branch"
+if [[ -L "$target" || ( -e "$target" && ! -d "$target" ) ]]; then
+  reject_target 'target is a symbolic link or not a directory'
+elif [[ -d "$target" ]]; then
+  target_path="$(realpath -e -- "$target")" || reject_target 'cannot resolve target path'
+  target_root="$(git -C "$target" rev-parse --show-toplevel 2>/dev/null)" ||
+    reject_target 'target is not a Git worktree'
+  target_root="$(realpath -e -- "$target_root")" || reject_target 'cannot resolve worktree root'
+  [[ "$target_path" == "$target_root" ]] || reject_target 'target is not the worktree root'
+
+  target_common_dir="$(git -C "$target" rev-parse --path-format=absolute --git-common-dir)" ||
+    reject_target 'cannot determine Git common directory'
+  target_common_dir="$(realpath -e -- "$target_common_dir")" || reject_target 'cannot resolve Git common directory'
+  git_common_dir="$(realpath -e -- "$git_common_dir")" || reject_target 'cannot resolve source Git common directory'
+  [[ "$target_common_dir" == "$git_common_dir" ]] || reject_target 'target belongs to a different repository'
+
+  target_head="$(git -C "$target" symbolic-ref --quiet HEAD)" || reject_target 'target HEAD is not symbolic'
+  [[ "$target_head" == "refs/heads/$branch" ]] ||
+    reject_target "target HEAD is $target_head, expected refs/heads/$branch"
+
+  echo "Worktree already exists: $target"
 else
-  echo "Worktree already exists: ../$worktree_path"
+  echo "Creating worktree: $target"
+  git worktree add "$target" "$branch"
 fi
 
 # worktreeへ移動
-cd "../$worktree_path" || exit 1
+cd "$target" || exit 1
 
 # code-workspaceがあればそれを、なければカレントディレクトリを開く
 workspace_file="$(fd -d 1 -e code-workspace . | head -n 1)"
