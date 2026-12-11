@@ -38,6 +38,9 @@ test "$(git config --file "$git_config" --includes --get core.editor)" = 'code -
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
 test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" = zdiff3
 
+# Verify the external editor binding after all zsh integrations load.
+zsh -ic '[[ "$(bindkey "^X^E")" == *" edit-command-line" ]]'
+
 bash "${repo}/script/check_completions.sh"
 bash "${repo}/script/check_nvim.sh"
 

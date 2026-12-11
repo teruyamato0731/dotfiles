@@ -25,7 +25,7 @@ allowing interactive concerns to be changed independently.
 | <code>30-zle.zsh</code> | Sets emacs-style editing, history search arrows, word movement, and word deletion |
 | <code>40-environment.zsh</code> | Adds <code>~/.local/bin</code> and activates mise |
 | <code>50-integrations.zsh</code> | Loads fzf, fzf-tab, and the shared shell functions |
-| <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, and lazygit widgets |
+| <code>60-keybindings.zsh</code> | Adds the repository, worktree, Yazi, lazygit, and external editor widgets |
 | <code>80-prompt.zsh</code> | Starts Starship when it is installed |
 | <code>90-plugins.zsh</code> | Loads autosuggestions first and syntax highlighting last |
 
@@ -40,12 +40,17 @@ The plugin repositories and revisions are pinned in
 | <code>Ctrl-]</code> | Run <code>git wsw</code> |
 | <code>Ctrl-X Ctrl-Y</code> | Launch Yazi and apply its final directory |
 | <code>Ctrl-X Ctrl-G</code> | Launch lazygit and apply its final repository directory on successful exit |
+| <code>Ctrl-X Ctrl-E</code> | Edit the command buffer in <code>VISUAL</code> or <code>EDITOR</code>; return without executing |
 | <code>Ctrl-W</code> | Delete the previous word |
 | <code>Alt-D</code> | Delete the next word |
 | <code>Ctrl-Left</code> / <code>Ctrl-Right</code> | Move one word backward or forward |
 
 After a ZLE widget returns, the prompt is reset so that output from the
 interactive command does not corrupt the current prompt.
+
+The standard <code>edit-command-line</code> widget supports multiline command
+buffers. Save and exit the editor to return the edited text to the prompt,
+then press Enter to execute it. The default editor remains <code>edit</code>.
 
 ## Completion and history
 

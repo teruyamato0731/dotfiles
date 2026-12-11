@@ -45,3 +45,8 @@ _zle_lazygit() {
 
 zle -N lazygit-widget _zle_lazygit
 bindkey '^X^G' lazygit-widget
+
+# Ctrl+X Ctrl+E: edit the command line without executing it.
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line
