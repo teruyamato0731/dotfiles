@@ -90,15 +90,16 @@ local function describe(container)
   local devcontainer = devcontainer_info(container)
   local cwd = (devcontainer and devcontainer.cwd) or absolute_path(config.WorkingDir) or "/"
   local label
+  local tab_context
 
   if devcontainer then
-    label = "Dev Container: " .. devcontainer.name
+    tab_context = devcontainer.name
+    label = "Dev Container: " .. tab_context
   elseif labels["com.docker.compose.project"] and labels["com.docker.compose.service"] then
-    label = "Compose: "
-      .. labels["com.docker.compose.project"]
-      .. "/"
-      .. labels["com.docker.compose.service"]
+    tab_context = labels["com.docker.compose.project"] .. "/" .. labels["com.docker.compose.service"]
+    label = "Compose: " .. tab_context
   else
+    tab_context = name
     label = "Docker: " .. name .. " (" .. (config.Image or "unknown") .. ")"
   end
 
@@ -106,6 +107,7 @@ local function describe(container)
     cwd = cwd,
     id = container.Id,
     label = label,
+    tab_context = tab_context,
     user = devcontainer and devcontainer.user,
   }
 end

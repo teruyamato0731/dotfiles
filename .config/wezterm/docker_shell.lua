@@ -46,6 +46,7 @@ function M.command(container, shell_command)
   add_env(result, "COLORTERM", "truecolor")
   add_env(result, "TERM_PROGRAM", "WezTerm")
   add_env(result, "WEZTERM_DOCKER_CONTAINER", container.id)
+  add_env(result, "WEZTERM_DOCKER_TAB_CONTEXT", container.tab_context)
 
   if shell_command then
     add_env(result, "WEZTERM_DOCKER_COMMAND", shell_command)
@@ -68,6 +69,8 @@ function M.command(container, shell_command)
       .. "[ -z \"$encoded\" ] || printf '\\033]1337;SetUserVar="
       .. M.container_var
       .. "=%s\\007' \"$encoded\"; "
+      .. "encoded=$(printf '%s' \"$WEZTERM_DOCKER_TAB_CONTEXT\" | base64 | tr -d '\\n'); "
+      .. "[ -z \"$encoded\" ] || printf '\\033]1337;SetUserVar=dotfiles_tab_context=%s\\007' \"$encoded\"; "
       .. vscode_environment()
       .. 'for shell in zsh bash sh; do if command -v "$shell" >/dev/null 2>&1; then if [ -n "$WEZTERM_DOCKER_COMMAND" ]; then exec "$shell" -lc "$WEZTERM_DOCKER_COMMAND"; fi; exec "$shell" -l; fi; done; exit 127'
   )

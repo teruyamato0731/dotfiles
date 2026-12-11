@@ -54,6 +54,38 @@ The expected desktop entry is `org.wezfurlong.wezterm.desktop`.
 | <code>Ctrl-Backspace</code> | Delete the previous word |
 | <code>Ctrl-Delete</code> | Delete the next word |
 
+## Project-based tab titles
+
+Tab titles follow the active pane and show a one-based tab number, matching
+Alt-1 through Alt-9. For example:
+
+- `1: ~`
+- `2: dotfiles`
+- `3: bite-cpp · nvim`
+- `4: bachelor-thesis · codex`
+- `5: mppi-navigation · Docker`
+
+A manually set tab title overrides the automatic name and suffix. The tab
+number remains visible. Otherwise, interactive zsh running in WezTerm
+publishes the Git worktree root name (or current directory name outside Git)
+at each prompt. The root directory is shown as `/` and home as `~`.
+This name remains visible while applications run. Without shell context,
+the formatter uses the current directory name, then the pane title.
+
+On the host, the foreground executable name can add a suffix for nvim,
+codex, edit, yazi, or lazygit; ordinary shell names are not appended.
+Executable detection is best effort and does not inspect command arguments.
+
+Docker panes instead append Docker. Their initial context is the Dev
+Container workspace name, Compose project/service, or container name,
+even without the dotfiles zsh configuration. Once zsh reports its context,
+that takes precedence. Docker panes never use the host cwd as a fallback
+and do not attempt to detect container processes.
+
+Reload the WezTerm configuration and start a new zsh (or run `exec zsh`)
+to enable this feature. Reconnect existing Docker panes to receive the
+initial context. No OSC 7 or directory inheritance changes are introduced.
+
 ## Docker tabs and panes
 
 <code>Ctrl-Shift-D</code> lists only running containers. For a Dev Container,
@@ -117,6 +149,7 @@ The VS Code CLI must be available on the host.
 | --- | --- |
 | `wezterm.lua` | Configuration entry point, startup, terminal behavior |
 | `appearance.lua` | Fonts, colors, window appearance, cursor |
+| `tab_title.lua` | Active-pane project name, application or Docker suffix, and tab number |
 | `keybindings.lua` | Key-to-action mapping |
 | `hyperlinks.lua` | File hyperlink recognition and VS Code launching |
 | `docker.lua` | Container discovery, metadata, selector, and pane actions |
