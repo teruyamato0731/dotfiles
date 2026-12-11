@@ -16,3 +16,6 @@ git:
       command: delta --dark --paging=never --side-by-side
   log:
     showWholeGraph: true
+keybinding:
+  universal:
+    quitWithoutChangingDirectory: ['Q', '<ctrl+q>']

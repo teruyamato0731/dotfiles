@@ -13,4 +13,9 @@ max_width = 1000
 max_height = 1000
 
 [opener]
-edit = [{ run = "${EDITOR:-nano} %s", block = true, for = "unix" }]
+edit = [
+  { run = "${EDITOR:-nano} %s", desc = "Default editor", block = true, for = "unix" },
+  { run = "edit %s", desc = "Microsoft Edit", block = true, for = "unix" },
+  { run = "nvim %s", desc = "Neovim", block = true, for = "unix" },
+  { run = "code %s", desc = "VS Code", orphan = true, for = "unix" },
+]

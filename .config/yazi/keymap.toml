@@ -30,8 +30,13 @@ desc = "Quit yazi"
 
 [[mgr.prepend_keymap]]
 on = "<C-o>"
-run = "shell --orphan -- code %h"
-desc = "Open hovered item in VS Code"
+run = "shell --orphan -- code ."
+desc = "Open current directory in VS Code"
+
+[[mgr.prepend_keymap]]
+on = "?"
+run = "help"
+desc = "Open help"
 
 [[mgr.prepend_keymap]]
 on = "1"
