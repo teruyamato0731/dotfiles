@@ -9,25 +9,6 @@ if [[ "${1:-}" == --all ]]; then
 fi
 query="${1:-}"
 
-# Keep the pager open even for a short README, and retain diagnostics on failure.
-gg_view() {
-  local status
-  if ! command -v less >/dev/null 2>&1; then
-    printf 'gg: less is required to view repository details.\n' >&2
-    status=127
-  elif GH_PAGER=less LESS=-R gh repo view "$1"; then
-    return 0
-  else
-    status=$?
-    printf 'gg: gh repo view failed (exit %d).\n' "$status" >&2
-  fi
-  if [[ -t 0 ]]; then
-    read -r -p 'Press Enter to return to fzf. ' || true
-  fi
-  return "$status"
-}
-export -f gg_view
-
 # Escape control characters for the terminal; encode the entire preview so
 # descriptions cannot introduce extra candidate rows or fields.
 # shellcheck disable=SC2016
@@ -53,11 +34,11 @@ repo="$(SHELL="$BASH" fzf +m \
   --query "$query" \
   --select-1 \
   --delimiter=$'\t' \
-  --header 'Enter to clone, Ctrl-R to view details / README' --color header:italic \
+  --header 'Enter to clone, Ctrl-R to preview details / README' --color header:italic \
   --with-nth=1 \
   --accept-nth=2 \
   --preview 'printf "%s" {3} | base64 --decode' \
-  --bind 'ctrl-r:execute(gg_view {1})' \
+  --bind 'ctrl-r:preview(env -u GH_FORCE_TTY NO_COLOR=1 GH_PAGER=cat gh repo view {1} </dev/null)' \
   --prompt 'repo> ' \
   <<< "$candidates"
 )"
