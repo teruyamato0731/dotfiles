@@ -75,7 +75,12 @@ setup と bootstrap の違いは [ツール管理](tools.md#個人設定) を参
 3. 隣接ディレクトリ `<repository>.worktrees/<branch-name>` に worktree を作成する（ブランチ名の `/` は `-` に置換、`#` は除去）。
 4. VS Code で開く（直下に .code-workspace があればそのファイルを優先）。
 
-既存 worktree は再利用します。origin、fd、fzf、code CLI が必要です。外部コマンドのため、呼び出し元シェルの cwd は変化しません。
+通常のリポジトリのルート・サブディレクトリ・既存 worktree から実行できます。空白・引用符を含むパスにも対応します。bare repository や separate Git directory などの特殊な構成は対象外です。
+
+生成先が既に存在する場合は、そのパスが Git 作業ツリーのルートであり、呼び出し元と Git 共通ディレクトリが一致し、HEAD が選択したローカルブランチ（`refs/heads/<branch>`）を参照するときだけ再利用します。
+命名規則により `feature/foo` と `feature-foo`、`fix/#123` と `fix/123` などは同じパスになります。別ブランチの worktree、別リポジトリ、通常ディレクトリ、ファイル、シンボリックリンク、detached HEAD などはエラー終了し、誤って VS Code で開きません。既存パスの削除・改名・ブランチ切替・強制作成は行いません。
+
+origin、fd、fzf、code CLI が必要です。外部コマンドのため、呼び出し元シェルの cwd は変化しません。
 
 ## lazygit・delta
 
