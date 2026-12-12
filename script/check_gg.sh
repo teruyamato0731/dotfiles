@@ -193,8 +193,23 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     export GG_MODE="$mode"
     : > "$GG_LOG"
     : > "$transcript"
+    printf 'Testing gg with actual fzf: %s\n' "$mode"
+    # Keep the input stream open until script exits. Closing it immediately
+    # after a lone Esc can make script inject EOF while fzf is still parsing
+    # the escape key. A read/write FIFO avoids this PTY-driver interference.
+    input="$fixture/tty.input"
+    mkfifo "$input"
+    exec 9<>"$input"
+    send_keys >&9 &
+    sender=$!
     status=0
-    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; "$GG_SCRIPT"' "$transcript" < <(send_keys) || status=$?
+    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; "$GG_SCRIPT"' "$transcript" <&9 9>&- || status=$?
+    sender_status=0
+    wait "$sender" || sender_status=$?
+    exec 9>&-
+    rm -- "$input"
+    printf 'gg PTY result (%s): fzf=%d sender=%d\n' "$mode" "$status" "$sender_status"
+    [[ "$sender_status" == 0 ]]
     expected=$'api false\npages-complete\nfzf\nview owner/first'
     case "$mode" in
       real-select)
