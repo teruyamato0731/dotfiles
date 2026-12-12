@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Preserve even trailing newlines in the worktree root.
+root="$(git rev-parse --show-toplevel && printf '.')"
+root="${root%$'\n.'}"
+cd -- "$root"
+
+# Count newlines in the current worktree, not in the index. Deduplicate
+# unmerged paths and prefix filenames so '-' cannot mean standard input.
+total="$(git ls-files --cached --deduplicate -z |
+  while IFS= read -r -d '' file; do
+    if [[ -f "$file" && ! -L "$file" ]]; then
+      printf './%s\0' "$file"
+    fi
+  done | wc --files0-from=- --total=only -l)"
+printf '%s\n' "$total"

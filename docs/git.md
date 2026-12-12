@@ -61,8 +61,15 @@ setup と bootstrap の違いは [ツール管理](tools.md#個人設定) を参
 | `git rb [COMMIT]` | fzf で rebase 対象を選択し autosquash 付き対話 rebase |
 | `git fpush` | force-with-lease 付き push |
 | `git undo` | 親コミットへ mixed reset |
-| `git linetotal` | 追跡ファイルの行数を集計 |
 | `git update` | submodule を再帰的に初期化・更新（4並列） |
+
+## git linetotal
+
+従来どおり `git linetotal` で実行します。共有 Git エイリアスではなく、PATH 上の `bin/git-linetotal` を使用します。
+
+リポジトリルートを基準に、現在の作業ツリーに存在する追跡済みの通常ファイルの改行数（GNU `wc -l` と同じ定義）を集計します。未追跡ファイル・削除済みファイル・シンボリックリンク・サブモジュールのディレクトリは対象外です。同一パスは一度だけ集計し、特殊文字を含むファイル名にも対応します。
+
+出力は合計の数値1行のみです（対象なしは `0`）。サブディレクトリから実行してもリポジトリ全体を集計します。Git または wc が失敗した場合は非ゼロで終了します。
 
 ## git amend
 

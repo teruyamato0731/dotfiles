@@ -23,6 +23,8 @@ bash "${repo}/script/check_setup.sh"
 bash "${repo}/script/check_gsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_wsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_amend.sh" "$("${mise}" -C "${HOME}" which fzf)"
+bash "${repo}/script/check_gg.sh" "$("${mise}" -C "${HOME}" which fzf)"
+bash "${repo}/script/check_git_linetotal.sh"
 
 # The managed directories must resolve to the repository configuration.
 for config in bash/dotfiles.bashrc git/dotfiles.gitconfig git/delta.gitconfig; do
@@ -44,6 +46,10 @@ test "$(git config --file "$git_config" --includes --get init.defaultBranch)" = 
 test "$(git config --file "$git_config" --includes --get core.editor)" = 'code --wait'
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
 test "$(git config --file "$git_config" --includes --get merge.conflictStyle)" = zdiff3
+if git config --file "$git_config" --includes --get alias.linetotal; then
+  printf 'Unexpected linetotal alias in shared Git config\n' >&2
+  exit 1
+fi
 
 # Check the zsh completion configuration syntax.
 zsh -n "${repo}/.config/zsh/zshrc.d/20-completion.zsh"
