@@ -3,18 +3,41 @@ set -euo pipefail
 
 # Git switch branch with fzf.
 query="${1:-}"
-branch="$(git branch --all | sed -e 's/.* //' -e 's/.*origin\///' | sort -u | \
-  fzf +m \
-    --query "${query}" \
-    --select-1 \
-    --preview 'git log -n 30 --color=always --oneline {}' \
-    --header 'Press Enter to switch' --color header:italic \
-    --footer='Ctrl-Q to create new branch: ' \
-    --bind 'change:transform-footer:echo Ctrl-Q to create new branch: {q}' \
-    --bind 'ctrl-q:become(git switch -c {q})' \
-    --prompt 'branch> ' \
-  )" || branch=""
+candidates="$(git for-each-ref --sort=refname \
+  --format='%(refname)%09%(symref)' refs/heads/ refs/remotes/origin/ |
+  while IFS= read -r line; do
+    ref="${line%%$'\t'*}"
+    [[ -z "${line#*$'\t'}" ]] || continue
+    case "$ref" in
+      refs/heads/*) branch="${ref#refs/heads/}" ;;
+      refs/remotes/origin/*) branch="${ref#refs/remotes/origin/}" ;;
+      *) continue ;;
+    esac
+    printf '%s\t%s\n' "$branch" "$ref"
+  done | LC_ALL=C sort -s -u -t $'\t' -k1,1)"
 
-if [ -n "${branch}" ]; then
-  git switch "${branch}"
-fi
+# Local refs sort before origin refs; stable deduplication keeps the local ref.
+# become replaces fzf, so redirect switch output away from the selection.
+selected="$(SHELL="$BASH" fzf +m \
+  --query "$query" \
+  --select-1 \
+  --delimiter=$'\t' \
+  --with-nth=1 \
+  --accept-nth=2 \
+  --preview 'git log -n 30 --color=always --oneline {2} --' \
+  --header 'Press Enter to switch' --color header:italic \
+  --footer='Ctrl-Q to create new branch: ' \
+  --bind 'change:transform-footer:echo Ctrl-Q to create new branch: {q}' \
+  --bind 'ctrl-q:become(git switch -c {q} >&2)' \
+  --prompt 'branch> ' \
+  < <(printf '%s' "$candidates")
+)" || exit "$?"
+
+case "$selected" in
+  '') exit 0 ;; # Successful Ctrl+Q produces no selection.
+  refs/heads/*) git switch --no-guess -- "${selected#refs/heads/}" ;;
+  refs/remotes/origin/*)
+    branch="${selected#refs/remotes/origin/}"
+    git switch --no-guess -c "$branch" --track "$selected" ;;
+  *) printf 'Unexpected branch reference: %s\n' "$selected" >&2; exit 1 ;;
+esac
