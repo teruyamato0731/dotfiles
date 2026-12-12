@@ -53,6 +53,14 @@ fi
 
 # Check the zsh completion configuration syntax.
 zsh -n "${repo}/.config/zsh/zshrc.d/20-completion.zsh"
+# Verify the Git subcommands are registered for Tab completion.
+zsh -ic '
+  typeset -a git_user_commands
+  zstyle -a ":completion:*:*:git:*" user-commands git_user_commands &&
+  [[ " ${(j: :)git_user_commands} " == *" amend:stage files interactively and amend the latest commit "* &&
+     " ${(j: :)git_user_commands} " == *" wsw:select a remote branch and open it in a worktree "* &&
+     " ${(j: :)git_user_commands} " == *" linetotal:count lines in tracked files "* ]]
+'
 
 # Verify the external editor binding after all zsh integrations load.
 zsh -ic '[[ "$(bindkey "^X^E")" == *" edit-command-line" ]]'

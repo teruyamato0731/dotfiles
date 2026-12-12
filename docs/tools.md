@@ -101,7 +101,7 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 
 | コマンド | 操作 |
 | --- | --- |
-| `gg [QUERY]` | アクセス可能な GitHub リポジトリを全ページ取得して検索・clone（事前認証が必要）。Ctrl+R で詳細・README を閲覧 |
+| `gg [--all] [QUERY]` | 更新日時順の最新100件を検索・clone（`--all` で全ページ、事前認証が必要）。Ctrl+R で詳細・README を閲覧 |
 | `gsw [QUERY]` | ローカル・origin のブランチの切替（同名ならローカル優先、origin のみなら追跡ブランチ作成）。Ctrl+Q で入力名の新規ブランチ作成 |
 | `git wsw [QUERY]` | origin を fetch し、シンボリック参照・名前に archive/wip を含むブランチを除いて選択。隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
 | `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
@@ -109,7 +109,7 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 | `batdiff` | 現在の Git 差分を bat で表示 |
 | `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
 
-`gg` は `/user/repos` の全ページを更新日時順（1ページ100件）で取得し、取得完了後に fzf を起動します。通常のプレビューでは取得済みのリポジトリ情報（完全名、説明、公開範囲、言語、既定ブランチ、更新日時、スター数、アーカイブ状態）のみを表示し、カーソル移動に伴う追加 API 通信は行いません。Ctrl+R で `gh repo view` による詳細・README を端末で閲覧し、終了後は選択画面に戻ります。この操作では追加通信が発生します。Enter または単一候補の自動選択で ghq get により clone します。Esc・一覧取得失敗時は clone しません。永続キャッシュは使用しません。
+`gg`・`gg QUERY` は `/user/repos` の更新日時順の最新100件を取得します。`gg --all`・`gg --all QUERY` は全ページ（1ページ100件）を取得するため、件数によって起動に時間がかかります。いずれも取得完了後に fzf を起動します。通常のプレビューでは取得済みのリポジトリ情報（完全名、説明、公開範囲、言語、既定ブランチ、更新日時、スター数、アーカイブ状態）のみを表示し、カーソル移動に伴う追加 API 通信は行いません。Ctrl+R で `gh repo view` による詳細・README を less で閲覧し、`q` で選択画面に戻ります。この操作では追加通信が発生します。less を利用できない場合や取得に失敗した場合は診断を表示し、Enter で選択画面に戻ります。Enter または単一候補の自動選択で ghq get により clone します。Esc・一覧取得失敗時は clone しません。永続キャッシュは使用しません。
 
 fzf の選択画面は reverse レイアウトとプレビューを利用します。ブランチ選択・追跡ブランチ作成の詳細は [Git](git.md#ブランチ切替)・[worktree](git.md#worktree) を参照してください。
 

@@ -2,11 +2,36 @@
 set -euo pipefail
 
 # Get a GitHub repository with fzf and ghq.
+pagination=()
+if [[ "${1:-}" == --all ]]; then
+  pagination=(--paginate)
+  shift
+fi
 query="${1:-}"
+
+# Keep the pager open even for a short README, and retain diagnostics on failure.
+gg_view() {
+  local status
+  if ! command -v less >/dev/null 2>&1; then
+    printf 'gg: less is required to view repository details.\n' >&2
+    status=127
+  elif GH_PAGER=less LESS=-R gh repo view "$1"; then
+    return 0
+  else
+    status=$?
+    printf 'gg: gh repo view failed (exit %d).\n' "$status" >&2
+  fi
+  if [[ -t 0 ]]; then
+    read -r -p 'Press Enter to return to fzf. ' || true
+  fi
+  return "$status"
+}
+export -f gg_view
+
 # Escape control characters for the terminal; encode the entire preview so
 # descriptions cannot introduce extra candidate rows or fields.
 # shellcheck disable=SC2016
-candidates="$(gh api --paginate -X GET /user/repos -F sort=updated -F per_page=100 --jq '
+candidates="$(gh api "${pagination[@]}" -X GET /user/repos -F sort=updated -F per_page=100 --jq '
   def display: tostring | explode | map(if . < 32 or (. >= 127 and . <= 159) then 32 else . end) | implode;
   .[] | [ .full_name, .clone_url, ([
     (.full_name | display),
@@ -32,7 +57,7 @@ repo="$(SHELL="$BASH" fzf +m \
   --with-nth=1 \
   --accept-nth=2 \
   --preview 'printf "%s" {3} | base64 --decode' \
-  --bind 'ctrl-r:execute(gh repo view {1})' \
+  --bind 'ctrl-r:execute(gg_view {1})' \
   --prompt 'repo> ' \
   <<< "$candidates"
 )"
