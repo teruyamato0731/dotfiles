@@ -102,14 +102,14 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 | コマンド | 操作 |
 | --- | --- |
 | `gg [QUERY]` | 認証済みユーザーの GitHub リポジトリを検索して ghq で clone（事前認証が必要） |
-| `gsw [QUERY]` | ローカル・リモートブランチの切替。Ctrl+Q で入力名の新規ブランチ作成 |
-| `git wsw [QUERY]` | リモートブランチを選び隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
+| `gsw [QUERY]` | ローカル・origin のブランチの切替（同名ならローカル優先、origin のみなら追跡ブランチ作成）。Ctrl+Q で入力名の新規ブランチ作成 |
+| `git wsw [QUERY]` | origin を fetch し、シンボリック参照・名前に archive/wip を含むブランチを除いて選択。隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
 | `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
 | `bathelp COMMAND [ARG...]` | ヘルプ出力を bat で表示 |
 | `batdiff` | 現在の Git 差分を bat で表示 |
 | `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
 
-fzf の選択画面は reverse レイアウトとプレビューを利用します。
+fzf の選択画面は reverse レイアウトとプレビューを利用します。ブランチ選択・追跡ブランチ作成の詳細は [Git](git.md#ブランチ切替)・[worktree](git.md#worktree) を参照してください。
 
 ## その他のツール
 

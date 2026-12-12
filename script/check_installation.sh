@@ -20,7 +20,8 @@ test -x "${gh_bin}"
 # Discover the manual task without executing it through mise.
 "${mise}" -C "${HOME}" tasks info setup >/dev/null
 bash "${repo}/script/check_setup.sh"
-bash "${repo}/script/check_git_wsw.sh"
+bash "${repo}/script/check_gsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
+bash "${repo}/script/check_git_wsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_amend.sh" "$("${mise}" -C "${HOME}" which fzf)"
 
 # The managed directories must resolve to the repository configuration.
