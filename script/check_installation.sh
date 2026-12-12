@@ -21,6 +21,7 @@ test -x "${gh_bin}"
 "${mise}" -C "${HOME}" tasks info setup >/dev/null
 bash "${repo}/script/check_setup.sh"
 bash "${repo}/script/check_git_wsw.sh"
+bash "${repo}/script/check_git_amend.sh" "$("${mise}" -C "${HOME}" which fzf)"
 
 # The managed directories must resolve to the repository configuration.
 for config in bash/dotfiles.bashrc git/dotfiles.gitconfig git/delta.gitconfig; do

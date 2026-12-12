@@ -3,63 +3,130 @@ set -euo pipefail
 
 ARGS=("$@")
 
-# 1. すでにステージングされているファイルがあるか確認
-if ! git diff --cached --quiet; then
-  # ステージング済みなら、そのままamendして終了
+# Resolve paths from the worktree root, but preserve the caller's cwd for
+# commit arguments (which may contain relative paths).
+root="$(git rev-parse --show-toplevel && printf '.')"
+root="${root%$'\n.'}"
+git rev-parse --verify 'HEAD^{commit}' >/dev/null
+
+if git diff --cached --quiet HEAD --; then
+  :
+else
+  status=$?
+  (( status == 1 )) || exit "$status"
   git commit --amend --no-edit "${ARGS[@]}"
   exit 0
 fi
 
-# 2. 変更があるファイル（未ステージング）の一覧を取得
-# 何も変更がなければ終了
-if [ -z "$(git status --short)" ]; then
-  echo "Nothing to amend (working tree clean)."
-  exit 0
-fi
+amend_candidates() {
+  set -o pipefail
+  git status --porcelain=v1 -z --no-renames --untracked-files=all |
+    while IFS= read -r -d '' record; do
+      local encoded
+      encoded="$(printf '%s' "${record:3}" | base64 -w0)" || return
+      printf '%s\t%s %q\n' "$encoded" "${record:0:2}" "${record:3}"
+    done
+}
 
-CMD='git -c color.status=always -c core.quotePath=false status --short'
+# The sentinel prevents command substitution from stripping filename newlines.
+amend_decode() {
+  set -o pipefail
+  printf '%s' "$1" | base64 --decode && printf '.'
+}
 
-preview_file() {
-  local file="$1"
-  if [ ! -e "$file" ]; then
-    # ファイルが削除されている場合
-    git diff --color=always HEAD -- "$file" | bat --color=always -l diff --file-name "[Deleted] $file"
-  elif ! git diff --cached --quiet HEAD -- "$file"; then
-    # ステージング済みの場合
-    git diff --cached --color=always -- "$file" | bat --color=always -l diff --file-name "[Staged] $file"
-  elif ! git diff --quiet HEAD -- "$file"; then
-    # 変更がある場合
-    bat --color=always --style=header,grid,numbers,changes --diff "$file" --file-name "[Modified] $file"
+amend_preview() {
+  set -o pipefail
+  local file status
+  file="$(amend_decode "$1")" || return
+  file="${file%.}"
+  if [[ ! -e "$file" && ! -L "$file" ]]; then
+    git --literal-pathspecs diff --no-ext-diff --no-renames --color=always HEAD -- "$file" |
+      bat --color=always -l diff --file-name "[Deleted] $file"
+  elif git --literal-pathspecs diff --cached --quiet HEAD -- "$file"; then
+    if git --literal-pathspecs diff --quiet -- "$file"; then
+      bat --color=always --file-name "[New File] $file" -- "./$file"
+    else
+      status=$?
+      (( status == 1 )) || return "$status"
+      git --literal-pathspecs diff --no-ext-diff --no-renames --color=always -- "$file" |
+        bat --color=always -l diff --file-name "[Modified] $file"
+    fi
   else
-    # 新規ファイルの場合
-    bat --color=always -l diff "$file" --file-name "[New File] $file"
+    status=$?
+    (( status == 1 )) || return "$status"
+    git --literal-pathspecs diff --cached --no-ext-diff --no-renames --color=always HEAD -- "$file" |
+      bat --color=always -l diff --file-name "[Staged] $file"
   fi
 }
-export -f preview_file
 
-# 3. fzfでファイル選択
-# git status --short の出力形式: " M file.txt", "?? newfile.txt"
-# {1} = ステータス, {2..} = ファイル名
-$CMD | SHELL="$BASH" fzf \
-  --ansi \
-  --select-1 \
-  --exit-0 \
+amend_change() {
+  local file status
+  case "$1" in
+    add-all) git add -- .; return ;;
+    restore-all) git restore --staged -- .; return ;;
+  esac
+  file="$(amend_decode "$2")" || return
+  file="${file%.}"
+  case "$1" in
+    add) git --literal-pathspecs add -- "$file" ;;
+    restore) git --literal-pathspecs restore --staged -- "$file" ;;
+    toggle)
+      if git --literal-pathspecs diff --cached --quiet HEAD -- "$file"; then
+        git --literal-pathspecs add -- "$file"
+      else
+        status=$?
+        (( status == 1 )) || return "$status"
+        git --literal-pathspecs restore --staged -- "$file"
+      fi ;;
+    open) code "./$file" ;;
+    *) return 2 ;;
+  esac
+}
+
+# fzf execute restores the terminal; keep an error visible before returning.
+amend_action() {
+  local status
+  amend_change "$@" && return 0
+  status=$?
+  printf 'git-amend: %s failed (exit %d).\n' "$1" "$status" >&2
+  if [[ -t 0 ]]; then
+    read -r -p 'Press Enter to return to fzf. ' || true
+  fi
+  return "$status"
+}
+export -f amend_candidates amend_decode amend_preview amend_change amend_action
+
+original_pwd="$PWD"
+cd -- "$root"
+candidates="$(amend_candidates)"
+if [[ -z "$candidates" ]]; then
+  echo 'Nothing to amend (working tree clean).'
+  exit 0
+fi
+
+# fzf quotes placeholders for its shell. Field 1 is the original Base64 path;
+# only the status and escaped display name are shown and searched.
+SHELL="$BASH" fzf \
+  --delimiter=$'\t' \
+  --with-nth=2.. \
   --prompt 'amend> ' \
   --header 'TAB to add, Enter to confirm' --color header:italic \
-  --preview "preview_file '{2..}'" \
-  --nth 2.. \
-  --bind "ctrl-r:reload($CMD)" \
-  --bind "tab:execute-silent(git add '{2..}')+reload($CMD)+down" \
-  --bind "shift-tab:execute-silent(git restore --staged '{2..}')+reload($CMD)+up" \
-  --bind "ctrl-space:execute-silent(if git diff --cached --quiet HEAD -- '{2..}'; then git add '{2..}'; else git restore --staged '{2..}'; fi)+reload($CMD)" \
-  --bind "ctrl-u:execute-silent(git restore --staged .)+reload($CMD)+top" \
-  --bind "ctrl-a:execute(git add .)+reload($CMD)+top" \
-  --bind "ctrl-o:execute(code '{2..}')"
+  --preview 'amend_preview {1}' \
+  --bind 'ctrl-r:reload(amend_candidates)' \
+  --bind 'tab:execute(amend_action add {1})+reload(amend_candidates)+down' \
+  --bind 'shift-tab:execute(amend_action restore {1})+reload(amend_candidates)+up' \
+  --bind 'ctrl-space:execute(amend_action toggle {1})+reload(amend_candidates)' \
+  --bind 'ctrl-u:execute(amend_action restore-all)+reload(amend_candidates)+top' \
+  --bind 'ctrl-a:execute(amend_action add-all)+reload(amend_candidates)+top' \
+  --bind 'ctrl-o:execute(amend_action open {1})' \
+  <<< "$candidates" >/dev/null || exit "$?"
 
-# 4. amend実行
-if ! git diff --cached --quiet; then
-  git commit --amend --no-edit "${ARGS[@]}"
-else
-  echo "Nothing staged. Aborted."
+if git diff --cached --quiet HEAD --; then
+  echo 'Nothing staged. Aborted.'
   exit 1
+else
+  status=$?
+  (( status == 1 )) || exit "$status"
 fi
+cd -- "$original_pwd"
+git commit --amend --no-edit "${ARGS[@]}"
