@@ -54,8 +54,6 @@ gg_loaded() {
   fi
   if [[ "$(<"$gg_state_dir/status")" != 0 ]]; then
     printf 'abort\n'
-  elif [[ "$FZF_MATCH_COUNT" == 1 ]]; then
-    printf 'accept\n'
   else
     printf 'change-header(Enter to clone, Ctrl-R to preview details / README)\n'
   fi

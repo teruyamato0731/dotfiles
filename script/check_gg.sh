@@ -7,6 +7,7 @@ trap 'rm -rf -- "$fixture"' EXIT
 export GG_SCRIPT="$repo/bin/gg" GG_REAL_FZF="${1:-}" GG_REAL_BAT="${2:-}"
 export GG_LOG="$fixture/log" GG_PREVIEW="$fixture/preview" GG_TRANSCRIPT="$fixture/tty.log"
 export GG_MODE=select GG_ALL=false GG_QUERY='' GG_SELECTED=owner/second
+export GG_RELEASE="$fixture/release"
 export GH_FORCE_TTY=1 PATH="$fixture/bin:$PATH"
 unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE
 mkdir -p "$fixture/bin"
@@ -33,6 +34,14 @@ case "$1" in
       [[ "$i" -lt 200 ]]
       printf 'loading-visible\n' >> "$GG_LOG"
       if [[ "$GG_MODE" == real-loading-cancel ]]; then sleep 60; fi
+      if [[ "$GG_MODE" == real-typing ]]; then
+        # Do not finish the API request until the query has been typed and rendered.
+        for ((i=0; i<200; i++)); do
+          [[ ! -f "$GG_RELEASE" ]] || break
+          sleep 0.05
+        done
+        [[ "$i" -lt 200 ]]
+      fi
     fi
     [[ "$GG_MODE" != empty && "$GG_MODE" != real-empty ]] || exit 0
     jq -r "$filter" <<'PAGE1'
@@ -121,7 +130,7 @@ fi
 [[ "$status" == 0 ]]
 mapfile -t rows <<< "$output"
 if $GG_ALL; then [[ "${#rows[@]}" == 3 ]]; else [[ "${#rows[@]}" == 2 ]]; fi
-[[ "$(FZF_MATCH_COUNT=1 bash -c "$loaded")" == accept ]]
+[[ "$(FZF_MATCH_COUNT=1 bash -c "$loaded")" == change-header\(*\) ]]
 [[ "$(FZF_MATCH_COUNT=2 bash -c "$loaded")" == change-header\(*\) ]]
 case "$GG_MODE" in cancel) exit 130 ;; error) exit 2 ;; esac
 selected_url=
@@ -211,7 +220,25 @@ if [[ -n "$GG_REAL_FZF" ]]; then
   send_keys() {
     wait_for 'Loading repositories...' || return
     case "$GG_MODE" in
-      real-auto|real-api-error|real-empty) return 0 ;;
+      real-api-error|real-empty) return 0 ;;
+      real-single|real-typing)
+        if [[ "$GG_MODE" == real-typing ]]; then
+          printf 'second'
+          # No candidate has been emitted: this marker is the typed query.
+          wait_for 'second' || return
+          if grep -qE '^(pages-complete|clone )' "$GG_LOG"; then return 1; fi
+          touch "$GG_RELEASE"
+        fi
+        wait_for 'Enter to clone' || return
+        wait_for 'Stars: 42' || return
+        # The only match is visible, but clone must still require confirmation.
+        if grep -q '^clone ' "$GG_LOG"; then return 1; fi
+        if [[ "$GG_MODE" == real-single ]]; then
+          printf '\033' # Esc must cancel the single match without cloning.
+        else
+          printf '\r' # Only this explicit Enter may clone.
+        fi
+        return 0 ;;
       real-loading-cancel)
         for ((i=0; i<200; i++)); do
           if grep -q 'loading-visible' "$GG_LOG"; then
@@ -242,9 +269,10 @@ if [[ -n "$GG_REAL_FZF" ]]; then
       printf '\r' # Enter: clone the second candidate
     fi
   }
-  for mode in real-select real-error real-interrupt real-auto real-api-error real-empty real-loading-cancel; do
+  for mode in real-select real-error real-interrupt real-single real-typing real-api-error real-empty real-loading-cancel; do
     export GG_MODE="$mode" GG_QUERY=""
-    if [[ "$mode" == real-auto ]]; then GG_QUERY=second; fi
+    if [[ "$mode" == real-single ]]; then GG_QUERY=second; fi
+    rm -f -- "$GG_RELEASE"
     : > "$GG_LOG"
     : > "$transcript"
     printf 'Testing gg with actual fzf: %s\n' "$mode"
@@ -266,8 +294,13 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     [[ "$sender_status" == 0 ]]
     expected=$'fzf\napi false\nloading-visible'
     case "$mode" in
-      real-auto)
-        [[ "$status" == 0 ]]
+      real-single)
+        [[ "$status" == 130 ]]
+        grep -aFq 'Stars: 42' "$transcript"
+        expected+=$'\npages-complete' ;;
+      real-typing)
+        [[ "$status" == 0 && -f "$GG_RELEASE" ]]
+        grep -aFq 'Stars: 42' "$transcript"
         expected+=$'\npages-complete\nclone https://github.com/owner/second.git' ;;
       real-api-error)
         [[ "$status" == 7 ]]
@@ -293,6 +326,6 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     esac
     [[ "$(cat "$GG_LOG")" == "$expected" ]]
   done
-  printf 'fzf 0.75.0 gg loading, auto-selection, README preview, scroll, focus and abort checks passed\n'
+  printf 'fzf 0.75.0 gg loading, explicit selection, README preview, scroll, focus and abort checks passed\n'
 fi
 printf 'gg checks passed\n'
