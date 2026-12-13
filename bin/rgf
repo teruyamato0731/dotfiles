@@ -46,6 +46,8 @@ rgf_preview() {
   file="$(rgf_decode "$1")" || return
   file="${file%.}"
   bat --style=header,grid,numbers --color=always --paging=never \
+    --terminal-width="${FZF_PREVIEW_COLUMNS:-80}" \
+    --wrap=character \
     --highlight-line "$2" -- "$file"
 }
 
@@ -75,5 +77,6 @@ SHELL="$BASH" fzf --ansi --disabled \
   --color header:italic \
   --bind 'alt-up:preview-up,alt-down:preview-down' \
   --bind 'ctrl-o:become(rgf_open {1} {2} {3})' \
-  --bind 'ctrl-/:change-preview-window(down,70%,border-horizontal|hidden|)' \
+  --bind 'ctrl-/:change-preview-window(down,70%,border-horizontal|hidden|)+refresh-preview' \
+  --bind 'resize:refresh-preview' \
   </dev/null

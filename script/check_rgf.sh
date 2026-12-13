@@ -7,8 +7,9 @@ trap 'rm -rf -- "$fixture"' EXIT
 export RGF_SCRIPT="$repo/bin/rgf" RGF_REAL_RG="${1:-$(command -v rg)}"
 export RGF_REAL_FZF="${2:-}" RGF_REAL_BAT="${3:-}"
 export RGF_CODE_LOG="$fixture/code.log" RGF_BAT_LOG="$fixture/bat.log"
+export RGF_WIDTH_LOG="$fixture/width.log" RGF_TTY="$fixture/tty.path"
 export PATH="$fixture/bin:$PATH" RGF_MODE=mock RGF_QUERY='two words'
-unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE RIPGREP_CONFIG_PATH
+unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE RIPGREP_CONFIG_PATH FZF_PREVIEW_COLUMNS
 mkdir -p "$fixture/bin" "$fixture/work"
 
 cat > "$fixture/bin/rg" <<'RG'
@@ -22,6 +23,22 @@ cat > "$fixture/bin/bat" <<'BAT'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\0' "$@" > "$RGF_BAT_LOG"
+if [[ "${RGF_WIDTH_TEST:-}" == true ]]; then
+  # Validate the real fzf environment and actual bat output for the long ASCII line.
+  width="${FZF_PREVIEW_COLUMNS:?missing preview width}"
+  [[ "$4" == "--terminal-width=$width" && "$5" == --wrap=character ]]
+  output="$(mktemp "${RGF_WIDTH_LOG}.XXXXXX")"
+  trap 'rm -f -- "$output"' EXIT
+  "$RGF_REAL_BAT" "$@" > "$output"
+  sed -E $'s/\x1b\\[[0-?]*[ -/]*[@-~]//g' "$output" |
+    awk -v width="$width" '
+      /X+/ { match($0, /X+/); total += RLENGTH; chunks++; if (RLENGTH > width) bad=1 }
+      END { exit !(total == 240 && chunks > 1 && !bad) }
+    '
+  printf '%s\n' "$width" >> "$RGF_WIDTH_LOG"
+  cat -- "$output"
+  exit 0
+fi
 if [[ -n "$RGF_REAL_BAT" ]]; then exec "$RGF_REAL_BAT" "$@"; fi
 cat -- "${@: -1}"
 BAT
@@ -83,7 +100,9 @@ while IFS=$'\t' read -r encoded line column display_text; do
   # Exactly 4 fields, no injected rows, and only authored ANSI color codes.
   [[ "$display_text" != *$'\t'* && "$display_text" != *$'\n'* ]]
   rgf_preview "$encoded" "$line" > "$RGF_OUTPUT.preview"
-  cmp "$RGF_BAT_LOG" <(printf '%s\0' --style=header,grid,numbers --color=always --paging=never --highlight-line 2 -- "$file")
+  cmp "$RGF_BAT_LOG" <(printf '%s\0' --style=header,grid,numbers --color=always --paging=never --terminal-width=80 --wrap=character --highlight-line 2 -- "$file")
+  FZF_PREVIEW_COLUMNS=42 rgf_preview "$encoded" "$line" > "$RGF_OUTPUT.preview.narrow"
+  cmp "$RGF_BAT_LOG" <(printf '%s\0' --style=header,grid,numbers --color=always --paging=never --terminal-width=42 --wrap=character --highlight-line 2 -- "$file")
   sed -E $'s/\x1b\\[[0-?]*[ -/]*[@-~]//g' "$RGF_OUTPUT.preview" | grep -aF 'path-marker' >/dev/null
   # Run open in a subprocess because it replaces its shell with code.
   bash -c 'rgf_open "$@"' bash "$encoded" "$line" "$column"
@@ -129,6 +148,7 @@ printf 'first\nxx recovery-marker\n' > recover.txt
 printf 'first\nxx colon-open-marker\n' > 'open:42.txt'
 special_file=$'./open-special \'\t\n'
 printf 'first\nxx special-open-marker\n' > "$special_file"
+printf 'width-marker\n%0240d\n' 0 | tr '0' X > width.txt
 bash -n "$RGF_SCRIPT"
 "$RGF_SCRIPT" two words
 
@@ -152,9 +172,34 @@ if [[ -n "$RGF_REAL_FZF" ]]; then
     printf 'Missing terminal marker: %s\n' "$marker" >&2
     return 1
   }
+  wait_width() {
+    local low="$1" high="$2" i
+    for ((i=0; i<200; i++)); do
+      if awk -v low="$low" -v high="$high" '$1 >= low && $1 <= high { found=1 } END { exit !found }' "$RGF_WIDTH_LOG"; then
+        return 0
+      fi
+      sleep 0.05
+    done
+    printf 'Missing preview width in %s..%s\n' "$low" "$high" >&2
+    cat -- "$RGF_WIDTH_LOG" >&2
+    return 1
+  }
   send_keys() {
     wait_for 'Ctrl-O: open in code' || return
-    if [[ "$mode" == recovery ]]; then
+    if [[ "$mode" == width ]]; then
+      wait_width 50 60 || return
+      printf '\037' # Ctrl+/: right -> down
+      wait_width 110 120 || return
+      # Change the PTY's actual window size, which sends SIGWINCH to fzf.
+      stty -F "$(<"$RGF_TTY")" rows 30 cols 160 || return
+      wait_width 150 160 || return
+      printf '\037' # down -> hidden
+      sleep 0.2
+      printf '\037' # hidden -> right, at the new terminal size
+      wait_width 70 80 || return
+      printf '\033'
+      return
+    elif [[ "$mode" == recovery ]]; then
       printf '['
       wait_for 'Command failed' || return
       printf '\025recovery-marker' # Ctrl+U, then a valid query.
@@ -166,25 +211,38 @@ if [[ -n "$RGF_REAL_FZF" ]]; then
     fi
     printf '\017' # Ctrl+O
   }
-  for mode in recovery colon special; do
+  for mode in recovery colon special width; do
     : > "$transcript"
     rm -f -- "$RGF_CODE_LOG"
     export RGF_QUERY=''
     if [[ "$mode" == colon ]]; then RGF_QUERY=colon-open-marker; fi
     if [[ "$mode" == special ]]; then RGF_QUERY=special-open-marker; fi
+    export RGF_WIDTH_TEST=false
+    if [[ "$mode" == width ]]; then
+      RGF_QUERY=width-marker
+      RGF_WIDTH_TEST=true
+      : > "$RGF_WIDTH_LOG"
+    fi
     input="$fixture/tty.input"
     mkfifo "$input"
     exec 9<>"$input"
     send_keys >&9 &
     sender=$!
     status=0
-    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 120; "$RGF_SCRIPT" "$RGF_QUERY"' "$transcript" <&9 9>&- || status=$?
+    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 120; tty > "$RGF_TTY"; "$RGF_SCRIPT" "$RGF_QUERY"' "$transcript" <&9 9>&- || status=$?
     sender_status=0
     wait "$sender" || sender_status=$?
     exec 9>&-
     rm -- "$input"
     printf 'rgf PTY result (%s): fzf=%d sender=%d\n' "$mode" "$status" "$sender_status"
-    [[ "$status" == 0 && "$sender_status" == 0 ]]
+    [[ "$sender_status" == 0 ]]
+    if [[ "$mode" == width ]]; then
+      [[ "$status" == 130 && ! -e "$RGF_CODE_LOG" ]]
+      printf 'rgf preview widths (right, down, resized down, right):\n'
+      cat -- "$RGF_WIDTH_LOG"
+      continue
+    fi
+    [[ "$status" == 0 ]]
     if [[ "$mode" == recovery ]]; then
       cmp "$RGF_CODE_LOG" <(printf '%s\0' -g './recover.txt:2:4')
     elif [[ "$mode" == colon ]]; then
@@ -193,6 +251,6 @@ if [[ -n "$RGF_REAL_FZF" ]]; then
       cmp "$RGF_CODE_LOG" <(printf '%s\0' -g "$special_file:2:4")
     fi
   done
-  printf 'fzf 0.75.0 rgf recovery and open checks passed\n'
+  printf 'fzf 0.75.0 rgf recovery, open and preview width checks passed\n'
 fi
 printf 'rgf checks passed\n'
