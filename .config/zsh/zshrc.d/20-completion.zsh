@@ -11,7 +11,8 @@ compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
 
 zstyle ':completion:*:*:git:*' user-commands \
   'amend:stage files interactively and amend the latest commit' \
-  'wsw:select a remote branch and open it in a worktree'
+  'wsw:select a remote branch and open it in a worktree' \
+  'linetotal:count lines in tracked files'
 
 # Completion settings
 zstyle ':completion:*' menu no
