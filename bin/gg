@@ -9,39 +9,88 @@ if [[ "${1:-}" == --all ]]; then
 fi
 query="${1:-}"
 
-# Escape control characters for the terminal; encode the entire preview so
-# descriptions cannot introduce extra candidate rows or fields.
-# shellcheck disable=SC2016
-candidates="$(gh api "${pagination[@]}" -X GET /user/repos -F sort=updated -F per_page=100 --jq '
-  def display: tostring | explode | map(if . < 32 or (. >= 127 and . <= 159) then 32 else . end) | implode;
-  .[] | [ .full_name, .clone_url, ([
-    (.full_name | display),
-    "Description: \((.description // "(none)") | @json | display)",
-    "Visibility: \((.visibility // (if .private then "private" else "public" end)) | display)",
-    "Language: \((.language // "(none)") | display)",
-    "Default branch: \((.default_branch // "(none)") | display)",
-    "Updated: \((.updated_at // "(unknown)") | display)",
-    "Stars: \(.stargazers_count // 0)",
-    "Archived: \(.archived // false)"
-  ] | join("\n") | @base64) ] | @tsv
-')"
+# fzf owns the loading process so it can cancel an in-flight request.
+# Store only its exit state and diagnostics, not repository candidates.
+gg_state_dir="$(mktemp -d)"
+export gg_state_dir
+trap 'rm -rf -- "$gg_state_dir"' EXIT
 
-if [[ -z "$candidates" ]]; then
-  exit 0
-fi
+gg_candidates() {
+  local candidates status
+  # Escape control characters for the terminal; encode the entire preview so
+  # descriptions cannot introduce extra candidate rows or fields.
+  # shellcheck disable=SC2016
+  if candidates="$(gh api "$@" -X GET /user/repos -F sort=updated -F per_page=100 --jq '
+    def display: tostring | explode | map(if . < 32 or (. >= 127 and . <= 159) then 32 else . end) | implode;
+    .[] | [ .full_name, .clone_url, ([
+      (.full_name | display),
+      "Description: \((.description // "(none)") | @json | display)",
+      "Visibility: \((.visibility // (if .private then "private" else "public" end)) | display)",
+      "Language: \((.language // "(none)") | display)",
+      "Default branch: \((.default_branch // "(none)") | display)",
+      "Updated: \((.updated_at // "(unknown)") | display)",
+      "Stars: \(.stargazers_count // 0)",
+      "Archived: \(.archived // false)"
+    ] | join("\n") | @base64) ] | @tsv
+  ' 2>"$gg_state_dir/error")"; then
+    if [[ -z "$candidates" ]]; then
+      printf 'empty\n' > "$gg_state_dir/status"
+    else
+      printf '0\n' > "$gg_state_dir/status" &&
+        printf '%s\n' "$candidates"
+    fi
+  else
+    status=$?
+    printf '%s\n' "$status" > "$gg_state_dir/status"
+    return "$status"
+  fi
+}
 
+# This runs once, after the initial input has been loaded and searched.
+gg_loaded() {
+  if [[ ! -f "$gg_state_dir/status" ]]; then
+    printf 'gg: repository loading did not complete.\n' > "$gg_state_dir/error"
+    printf '1\n' > "$gg_state_dir/status"
+  fi
+  if [[ "$(<"$gg_state_dir/status")" != 0 ]]; then
+    printf 'abort\n'
+  elif [[ "$FZF_MATCH_COUNT" == 1 ]]; then
+    printf 'accept\n'
+  else
+    printf 'change-header(Enter to clone, Ctrl-R to preview details / README)\n'
+  fi
+}
+export -f gg_candidates gg_loaded
+
+status=0
 repo="$(SHELL="$BASH" fzf +m \
   --query "$query" \
-  --select-1 \
+  --no-select-1 --no-exit-0 --no-sync \
   --delimiter=$'\t' \
-  --header 'Enter to clone, Ctrl-R to preview details / README' --color header:italic \
+  --header 'Loading repositories...' --color header:italic \
   --with-nth=1 \
   --accept-nth=2 \
   --preview 'printf "%s" {3} | base64 --decode' \
-  --bind 'ctrl-r:preview(env -u GH_FORCE_TTY NO_COLOR=1 GH_PAGER=cat gh repo view {1} </dev/null)' \
+  --bind "start:reload(gg_candidates ${pagination[*]})" \
+  --bind 'load:transform(gg_loaded)' \
+  --bind 'ctrl-r:preview(set -o pipefail; env -u GH_FORCE_TTY NO_COLOR=1 GH_PAGER=cat gh repo view {1} </dev/null 2>&1 | env -u NO_COLOR bat --language=markdown --color=always --style=plain --paging=never --terminal-width="${FZF_PREVIEW_COLUMNS:-80}" --wrap=character)' \
   --prompt 'repo> ' \
-  <<< "$candidates"
-)"
+  </dev/null
+)" || status=$?
+
+# A failed load is not an empty result or a successful fzf cancellation.
+if [[ -f "$gg_state_dir/status" ]]; then
+  load_status="$(<"$gg_state_dir/status")"
+  case "$load_status" in
+    empty) if (( status == 0 || status == 130 )); then exit 0; fi ;;
+    0) ;;
+    *) cat -- "$gg_state_dir/error" >&2; exit "$load_status" ;;
+  esac
+elif (( status == 0 )); then
+  printf 'gg: repository loading did not complete.\n' >&2
+  exit 1
+fi
+(( status == 0 )) || exit "$status"
 
 if [[ -n "$repo" ]]; then
   ghq get "$repo"

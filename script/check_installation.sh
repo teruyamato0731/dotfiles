@@ -23,7 +23,7 @@ bash "${repo}/script/check_setup.sh"
 bash "${repo}/script/check_gsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_wsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_amend.sh" "$("${mise}" -C "${HOME}" which fzf)"
-bash "${repo}/script/check_gg.sh" "$("${mise}" -C "${HOME}" which fzf)"
+bash "${repo}/script/check_gg.sh" "$("${mise}" -C "${HOME}" which fzf)" "$("${mise}" -C "${HOME}" which bat)"
 bash "${repo}/script/check_git_linetotal.sh"
 
 # The managed directories must resolve to the repository configuration.

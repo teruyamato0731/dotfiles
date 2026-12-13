@@ -4,8 +4,8 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
-export GG_SCRIPT="$repo/bin/gg" GG_REAL_FZF="${1:-}"
-export GG_LOG="$fixture/log" GG_PREVIEW="$fixture/preview"
+export GG_SCRIPT="$repo/bin/gg" GG_REAL_FZF="${1:-}" GG_REAL_BAT="${2:-}"
+export GG_LOG="$fixture/log" GG_PREVIEW="$fixture/preview" GG_TRANSCRIPT="$fixture/tty.log"
 export GG_MODE=select GG_ALL=false GG_QUERY='' GG_SELECTED=owner/second
 export GH_FORCE_TTY=1 PATH="$fixture/bin:$PATH"
 unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE
@@ -24,11 +24,24 @@ case "$1" in
     printf 'api %s\n' "$all" >> "$GG_LOG"
     [[ "$#" == 9 && "$1" == -X && "$2" == GET && "$3" == /user/repos && "$4" == -F && "$5" == sort=updated && "$6" == -F && "$7" == per_page=100 && "$8" == --jq ]]
     filter="$9"
-    [[ "$GG_MODE" != empty ]] || exit 0
+    if [[ "$GG_MODE" == real-* ]]; then
+      # The API cannot finish until the real fzf loading screen is visible.
+      for ((i=0; i<200; i++)); do
+        if grep -aFq 'Loading repositories...' "$GG_TRANSCRIPT" 2>/dev/null; then break; fi
+        sleep 0.05
+      done
+      [[ "$i" -lt 200 ]]
+      printf 'loading-visible\n' >> "$GG_LOG"
+      if [[ "$GG_MODE" == real-loading-cancel ]]; then sleep 60; fi
+    fi
+    [[ "$GG_MODE" != empty && "$GG_MODE" != real-empty ]] || exit 0
     jq -r "$filter" <<'PAGE1'
 [{"full_name":"owner/first","clone_url":"https://github.com/owner/first.git","description":null,"language":null,"visibility":"private","default_branch":"main","updated_at":"2026-01-02T03:04:05Z","stargazers_count":0,"archived":false},{"full_name":"owner/second","clone_url":"https://github.com/owner/second.git","description":"日本語\tline\n\"quote\" $(touch SHOULD_NOT_EXIST) \u001b[31m\u007f\u0085","language":"C++","visibility":"public","default_branch":"dev","updated_at":"2026-01-01T00:00:00Z","stargazers_count":42,"archived":true}]
 PAGE1
-    [[ "$GG_MODE" != api-error ]] || exit 7
+    if [[ "$GG_MODE" == api-error || "$GG_MODE" == real-api-error ]]; then
+      printf 'GG API request failed\n' >&2
+      exit 7
+    fi
     if $all; then
       jq -r "$filter" <<'PAGE2'
 [{"full_name":"owner/older","clone_url":"https://github.com/owner/older.git","description":"old","language":"Shell"}]
@@ -50,7 +63,7 @@ PAGE2
       printf 'GG README request failed\n' >&2
       exit 7
     fi
-    printf 'GG README START\n'
+    printf '# GG README START\n'
     for ((i=1; i<=60; i++)); do printf 'README line %03d\n' "$i"; done
     printf 'GG README END\n' ;;
   *) exit 99 ;;
@@ -63,27 +76,53 @@ set -euo pipefail
 printf 'clone %s\n' "$2" >> "$GG_LOG"
 [[ "$GG_MODE" != clone-error ]] || exit 9
 GHQ
+cat > "$fixture/bin/bat" <<'BAT'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$*" == '--language=markdown --color=always --style=plain --paging=never --terminal-width='*' --wrap=character' ]]
+if [[ -n "$GG_REAL_BAT" ]]; then
+  exec "$GG_REAL_BAT" "$@"
+fi
+cat
+BAT
 cat > "$fixture/bin/fzf" <<'FZF'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$(tail -n1 "$GG_LOG")" == pages-complete ]]
 printf 'fzf\n' >> "$GG_LOG"
 if [[ "$GG_MODE" == real-* ]]; then
-  exec "$GG_REAL_FZF" "$@" --sync --no-height --no-select-1 --no-sort \
+  exec "$GG_REAL_FZF" "$@" --no-height --no-sort \
     --layout=reverse --preview-window=right:50%
 fi
-mapfile -t rows
-if $GG_ALL; then [[ "${#rows[@]}" == 3 ]]; else [[ "${#rows[@]}" == 2 ]]; fi
-preview= binding= query=
+preview= binding= query= loader= loaded=
+
 while (( $# )); do
   case "$1" in
     --query) query="$2"; shift ;;
     --preview) preview="$2"; shift ;;
-    --bind) binding="$2"; shift ;;
+    --bind)
+      case "$2" in
+        start:reload\(*) loader="${2#start:reload(}"; loader="${loader%)}" ;;
+        load:transform\(*) loaded="${2#load:transform(}"; loaded="${loaded%)}" ;;
+        ctrl-r:preview\(*) binding="$2" ;;
+      esac
+      shift ;;
+    --select-1|--sync) exit 99 ;;
   esac
   shift
 done
-[[ "$query" == "$GG_QUERY" ]]
+[[ "$query" == "$GG_QUERY" && -n "$loader" && -n "$loaded" ]]
+output= status=0
+output="$(bash -c "$loader")" || status=$?
+if [[ "$GG_MODE" == api-error || "$GG_MODE" == empty ]]; then
+  [[ -z "$output" ]]
+  [[ "$(FZF_MATCH_COUNT=0 bash -c "$loaded")" == abort ]]
+  exit 130
+fi
+[[ "$status" == 0 ]]
+mapfile -t rows <<< "$output"
+if $GG_ALL; then [[ "${#rows[@]}" == 3 ]]; else [[ "${#rows[@]}" == 2 ]]; fi
+[[ "$(FZF_MATCH_COUNT=1 bash -c "$loaded")" == accept ]]
+[[ "$(FZF_MATCH_COUNT=2 bash -c "$loaded")" == change-header\(*\) ]]
 case "$GG_MODE" in cancel) exit 130 ;; error) exit 2 ;; esac
 selected_url=
 for row in "${rows[@]}"; do
@@ -93,7 +132,7 @@ for row in "${rows[@]}"; do
   bash -c "${preview//\{3\}/$quoted}" >/dev/null
   if [[ "$name" == "$GG_SELECTED" ]]; then selected_url="$url"; fi
 done
-[[ "$(cat "$GG_LOG")" == "$(printf 'api %s\npages-complete\nfzf' "$GG_ALL")" ]]
+[[ "$(cat "$GG_LOG")" == "$(printf 'fzf\napi %s\npages-complete' "$GG_ALL")" ]]
 [[ -n "$selected_url" && "$binding" == ctrl-r:preview\(*\) ]]
 command="${binding#ctrl-r:preview(}"
 command="${command%)}"
@@ -106,22 +145,23 @@ if [[ "$GG_MODE" == readme-error ]]; then
 else
   [[ "$status" == 0 ]]
   grep -Fq 'GG README END' "$GG_PREVIEW.readme"
+  if [[ -n "$GG_REAL_BAT" ]]; then grep -q $'\e\\[' "$GG_PREVIEW.readme"; fi
 fi
 # A subsequent ordinary preview must not call gh again.
 IFS=$'\t' read -r name url payload <<< "${rows[0]}"
 printf -v quoted '%q' "$payload"
 bash -c "${preview//\{3\}/$quoted}" >/dev/null
-[[ "$(cat "$GG_LOG")" == "$(printf 'api %s\npages-complete\nfzf\nview %s' "$GG_ALL" "$GG_SELECTED")" ]]
+[[ "$(cat "$GG_LOG")" == "$(printf 'fzf\napi %s\npages-complete\nview %s' "$GG_ALL" "$GG_SELECTED")" ]]
 printf '%s\n' "$selected_url"
 FZF
-chmod +x "$fixture/bin/"{gh,ghq,fzf}
+chmod +x "$fixture/bin/"{gh,ghq,fzf,bat}
 cd "$fixture"
 bash -n "$GG_SCRIPT"
 
 expect_success() {
   : > "$GG_LOG"
   "$GG_SCRIPT" "$@"
-  [[ "$(cat "$GG_LOG")" == "$(printf 'api %s\npages-complete\nfzf\nview %s\nclone https://github.com/%s.git' "$GG_ALL" "$GG_SELECTED" "$GG_SELECTED")" ]]
+  [[ "$(cat "$GG_LOG")" == "$(printf 'fzf\napi %s\npages-complete\nview %s\nclone https://github.com/%s.git' "$GG_ALL" "$GG_SELECTED" "$GG_SELECTED")" ]]
 }
 expect_success
 GG_QUERY=second expect_success second
@@ -142,16 +182,16 @@ expect_exit() {
   [[ "$status" == "$expected" ]]
 }
 GG_MODE=api-error expect_exit 7
-[[ "$(cat "$GG_LOG")" == 'api false' ]]
+[[ "$(cat "$GG_LOG")" == $'fzf\napi false' ]]
 GG_ALL=true GG_MODE=api-error expect_exit 7 --all
-[[ "$(cat "$GG_LOG")" == 'api true' ]]
+[[ "$(cat "$GG_LOG")" == $'fzf\napi true' ]]
 GG_MODE=empty expect_exit 0
-[[ "$(cat "$GG_LOG")" == 'api false' ]]
+[[ "$(cat "$GG_LOG")" == $'fzf\napi false' ]]
 for mode in cancel error; do
   status=130
   [[ "$mode" != error ]] || status=2
   GG_MODE="$mode" expect_exit "$status"
-  [[ "$(cat "$GG_LOG")" == $'api false\npages-complete\nfzf' ]]
+  [[ "$(cat "$GG_LOG")" == $'fzf\napi false\npages-complete' ]]
 done
 GG_MODE=clone-error expect_exit 9
 [[ "$(tail -n1 "$GG_LOG")" == 'clone https://github.com/owner/second.git' ]]
@@ -169,6 +209,19 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     return 1
   }
   send_keys() {
+    wait_for 'Loading repositories...' || return
+    case "$GG_MODE" in
+      real-auto|real-api-error|real-empty) return 0 ;;
+      real-loading-cancel)
+        for ((i=0; i<200; i++)); do
+          if grep -q 'loading-visible' "$GG_LOG"; then
+            printf '\033'
+            return
+          fi
+          sleep 0.05
+        done
+        return 1 ;;
+    esac
     wait_for 'Visibility: private' || return
     printf '\022' # Ctrl+R
     if [[ "$GG_MODE" == real-error ]]; then
@@ -189,8 +242,9 @@ if [[ -n "$GG_REAL_FZF" ]]; then
       printf '\r' # Enter: clone the second candidate
     fi
   }
-  for mode in real-select real-error real-interrupt; do
-    export GG_MODE="$mode"
+  for mode in real-select real-error real-interrupt real-auto real-api-error real-empty real-loading-cancel; do
+    export GG_MODE="$mode" GG_QUERY=""
+    if [[ "$mode" == real-auto ]]; then GG_QUERY=second; fi
     : > "$GG_LOG"
     : > "$transcript"
     printf 'Testing gg with actual fzf: %s\n' "$mode"
@@ -203,29 +257,42 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     send_keys >&9 &
     sender=$!
     status=0
-    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; "$GG_SCRIPT"' "$transcript" <&9 9>&- || status=$?
+    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; "$GG_SCRIPT" "$GG_QUERY"' "$transcript" <&9 9>&- || status=$?
     sender_status=0
     wait "$sender" || sender_status=$?
     exec 9>&-
     rm -- "$input"
     printf 'gg PTY result (%s): fzf=%d sender=%d\n' "$mode" "$status" "$sender_status"
     [[ "$sender_status" == 0 ]]
-    expected=$'api false\npages-complete\nfzf\nview owner/first'
+    expected=$'fzf\napi false\nloading-visible'
     case "$mode" in
+      real-auto)
+        [[ "$status" == 0 ]]
+        expected+=$'\npages-complete\nclone https://github.com/owner/second.git' ;;
+      real-api-error)
+        [[ "$status" == 7 ]]
+        grep -aFq 'GG API request failed' "$transcript" ;;
+      real-empty)
+        [[ "$status" == 0 ]] ;;
+      real-loading-cancel)
+        [[ "$status" == 130 ]] ;;
       real-select)
+        expected+=$'\npages-complete\nview owner/first'
         [[ "$status" == 0 ]]
         grep -aFq 'GG README END' "$transcript"
         grep -aFq 'Stars: 42' "$transcript"
         expected+=$'\nclone https://github.com/owner/second.git' ;;
       real-error)
+        expected+=$'\npages-complete\nview owner/first'
         [[ "$status" == 130 ]]
         grep -aFq 'GG README request failed' "$transcript" ;;
       real-interrupt)
+        expected+=$'\npages-complete\nview owner/first'
         [[ "$status" == 130 ]]
         grep -aFq 'GG README START' "$transcript" ;;
     esac
     [[ "$(cat "$GG_LOG")" == "$expected" ]]
   done
-  printf 'fzf 0.75.0 gg README preview, scroll, focus and abort checks passed\n'
+  printf 'fzf 0.75.0 gg loading, auto-selection, README preview, scroll, focus and abort checks passed\n'
 fi
 printf 'gg checks passed\n'
