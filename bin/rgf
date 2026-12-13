@@ -9,7 +9,7 @@ rgf_search() {
   # Keep the raw path in Base64, and escape control characters in display text.
   # The only literal ANSI escapes in the result are our own color codes.
   # shellcheck disable=SC2016
-  if rg --json --smart-case --hidden \
+  if rg --json --line-buffered --smart-case --hidden \
     --glob '!.git' --glob '!build' --glob '!install' --glob '!.venv' \
     --glob '!node_modules' --glob '!Debug' --glob '!Release' -- "$1" . |
     jq --unbuffered -r '

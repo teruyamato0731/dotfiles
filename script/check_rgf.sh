@@ -15,6 +15,7 @@ cat > "$fixture/bin/rg" <<'RG'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'rg\n' >> "$RGF_SEARCH_LOG"
+[[ "$1" == --json && "$2" == --line-buffered ]]
 exec "$RGF_REAL_RG" "$@"
 RG
 cat > "$fixture/bin/bat" <<'BAT'
@@ -132,9 +133,14 @@ bash -n "$RGF_SCRIPT"
 "$RGF_SCRIPT" two words
 
 if [[ -n "$RGF_REAL_FZF" ]]; then
-  [[ "$("$RGF_REAL_FZF" --version)" == 0.75.0* ]]
-  [[ "$("$RGF_REAL_RG" --version | head -n1)" == 'ripgrep 16.0.0' ]]
-  [[ "$("$RGF_REAL_BAT" --version)" == 'bat 0.26.1' ]]
+  fzf_version="$("$RGF_REAL_FZF" --version)"
+  rg_version="$("$RGF_REAL_RG" --version)"
+  rg_version="${rg_version%%$'\n'*}"
+  bat_version="$("$RGF_REAL_BAT" --version)"
+  printf 'rgf test tools: %s; %s; %s\n' "$fzf_version" "$rg_version" "$bat_version"
+  [[ "$fzf_version" == 0.75.0 || "$fzf_version" == '0.75.0 '* ]]
+  [[ "$rg_version" == 'ripgrep 16.0.0' || "$rg_version" == 'ripgrep 16.0.0 ('*')' ]]
+  [[ "$bat_version" == 'bat 0.26.1' || "$bat_version" == 'bat 0.26.1 ('*')' ]]
   export RGF_MODE=real
   transcript="$fixture/tty.log"
   wait_for() {
