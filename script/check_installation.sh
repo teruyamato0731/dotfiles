@@ -56,7 +56,7 @@ bash --noprofile --rcfile "$HOME/.bashrc" -ic \
 git_config="$(mktemp)"
 trap 'rm -f -- "$git_config"' EXIT
 git config --file "$git_config" --add include.path \~/.config/git/dotfiles.gitconfig
-test "$(git config --file "$git_config" --get include.path)" = '~/.config/git/dotfiles.gitconfig'
+test "$(git config --file "$git_config" --get include.path)" = \~/.config/git/dotfiles.gitconfig
 test "$(git config --file "$git_config" --includes --get init.defaultBranch)" = main
 test "$(git config --file "$git_config" --includes --get core.editor)" = 'code --wait'
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
