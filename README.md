@@ -115,7 +115,7 @@ WezTerm からの Docker 接続、タブ・ペイン操作は [WezTerm](docs/wez
 
 ## クリップボード
 
-Bash・zsh 共通の `clip` / `cliptee` は標準入力を Wayland または OSC 52 でコピーします。host の `fcopy PATH...` と Yazi の Ctrl+Y は Wayland クリップボードにファイルの URI を登録します。詳細・制約は [クリップボード操作](docs/shell.md#クリップボード操作) を参照してください。
+Bash・zsh 共通の `clip` / `cliptee` は標準入力を Wayland または OSC 52 でコピーします。host の `clipfile PATH...` と Yazi の Ctrl+Y は Wayland クリップボードにファイルの URI を登録します。詳細・制約は [クリップボード操作](docs/shell.md#クリップボード操作) を参照してください。
 
 ## ドキュメント
 

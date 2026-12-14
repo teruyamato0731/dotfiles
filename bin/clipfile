@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# == 0 )); then
+  printf 'Usage: clipfile PATH [PATH ...]\n' >&2
+  exit 2
+fi
+if ! command -v wl-copy >/dev/null 2>&1; then
+  printf 'clipfile: wl-copy is required.\n' >&2
+  exit 127
+fi
+
+# Encode filesystem bytes, not Unicode characters (RFC 3986).
+export LC_ALL=C
+uri_encode() {
+  local input="$1" byte escaped i
+  for ((i=0; i<${#input}; i++)); do
+    byte="${input:i:1}"
+    case "$byte" in
+      [a-zA-Z0-9._~/-]) printf '%s' "$byte" ;;
+      *) printf -v escaped '%%%02X' "'$byte"; printf '%s' "$escaped" ;;
+    esac
+  done
+}
+
+# Resolve and validate all paths before changing the clipboard. The sentinel
+# preserves filename newlines; remove only realpath's newline and the sentinel.
+uris=()
+for arg in "$@"; do
+  if [[ -z "$arg" ]]; then
+    printf 'clipfile: empty path.\n' >&2
+    exit 1
+  fi
+  path="$(realpath -e -- "$arg" && printf '.')" || exit "$?"
+  path="${path%$'\n.'}"
+  if [[ ! -f "$path" && ! -d "$path" ]]; then
+    printf 'clipfile: not a regular file or directory: %q\n' "$arg" >&2
+    exit 1
+  fi
+  uri="$(uri_encode "$path")"
+  uris+=("file://$uri")
+done
+printf '%s\r\n' "${uris[@]}" | wl-copy --type text/uri-list

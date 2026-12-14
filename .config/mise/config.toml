@@ -9,9 +9,6 @@ dotfiles.default_mode = "symlink"
 not_found_auto_install = false
 
 [bootstrap.packages]
-# Clipboard URI generation (standard library)
-"apt:python3" = "latest"
-
 # C/C++ development
 "apt:build-essential" = "latest"
 "apt:cmake" = "latest"

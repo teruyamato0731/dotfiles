@@ -39,7 +39,7 @@ mise -C "$HOME" run setup
 | 分類 | ツール |
 | --- | --- |
 | Ubuntu 基本パッケージ | bash-completion、zsh、git、curl、gpg、file、unzip、7zip、tree、htop、jq |
-| クリップボード（mise bootstrap 経由の APT） | Python 3（共通、URI 生成用）、wl-clipboard（host のみ） |
+| クリップボード（mise bootstrap 経由の APT） | wl-clipboard（host のみ） |
 | C/C++（mise bootstrap 経由の APT） | build-essential、cmake、libgtest-dev、ccache、clangd-22、clang-format-22 |
 | ファイル・テキスト | eza、bat、ripgrep（rg）、fd、bottom（btm）、jq |
 | GitHub・リポジトリ | gh、ghq、delta、lazygit、act、fzf |
@@ -107,7 +107,7 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 | `git wsw [QUERY]` | origin を fetch し、シンボリック参照・名前に archive/wip を含むブランチを除いて選択。隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
 | `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
 | `clip` / `cliptee` | 標準入力を Wayland または OSC 52 でコピー（cliptee は標準出力にも表示） |
-| `fcopy PATH [PATH ...]` | Wayland でファイル・ディレクトリの URI 一覧をコピー |
+| `clipfile PATH [PATH ...]` | Wayland でファイル・ディレクトリの URI 一覧をコピー |
 | `bathelp COMMAND [ARG...]` | ヘルプ出力を bat で表示 |
 | `batdiff` | 現在の Git 差分を bat で表示 |
 | `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
@@ -122,7 +122,7 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 
 fzf の選択画面は reverse レイアウトとプレビューを利用します。ブランチ選択・追跡ブランチ作成の詳細は [Git](git.md#ブランチ切替)・[worktree](git.md#worktree) を参照してください。
 
-クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]`、Python 3 は共有設定の同セクションで管理し、追加の Python パッケージは不要です。
+クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]` で管理します。URI 生成には Bash と GNU coreutils を使用し、Python や追加パッケージは不要です。
 
 ## その他のツール
 

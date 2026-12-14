@@ -18,7 +18,6 @@ test -x "${gh_bin}"
 "${gh_bin}" --version
 
 # Clipboard dependencies follow the profile; no real Wayland session is needed.
-command -v python3 >/dev/null
 command -v zsh >/dev/null
 if [[ "$profile" == host ]]; then
   test -x "$(command -v wl-copy)"

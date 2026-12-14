@@ -2,12 +2,11 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-fixture="$(mktemp -d)"
+fixture="$(mktemp -d /tmp/dotfiles-clipboard.XXXXXXXX)"
 trap 'rm -rf -- "$fixture"' EXIT
 export CLIP_DATA="$fixture/data" CLIP_ARGS="$fixture/args" CLIP_INPUT="$fixture/input"
 export CLIP_STDOUT="$fixture/stdout" CLIP_FAIL=0
-mkdir -p "$fixture/bin" "$fixture/no-wl" "$fixture/no-python" "$fixture/work"
-python_bin="$(command -v python3)"
+mkdir -p "$fixture/bin" "$fixture/no-wl" "$fixture/minimal" "$fixture/work"
 export PATH="$fixture/bin:$repo/bin:$PATH"
 unset WAYLAND_SOCKET
 export WAYLAND_DISPLAY=clipboard-test XDG_SESSION_TYPE=wayland
@@ -23,11 +22,14 @@ cat > "$CLIP_DATA.tmp.$$"
 mv -- "$CLIP_DATA.tmp.$$" "$CLIP_DATA"
 WL
 chmod +x "$fixture/bin/wl-copy"
-for tool in bash base64 tee python3; do
+for tool in bash base64 tee realpath; do
   ln -s -- "$(command -v "$tool")" "$fixture/no-wl/$tool"
 done
-ln -s -- "$(command -v bash)" "$fixture/no-python/bash"
-ln -s -- "$fixture/bin/wl-copy" "$fixture/no-python/wl-copy"
+# Prove clipfile needs only Bash, coreutils and wl-copy, not Python or jq.
+for tool in bash realpath cat mv; do
+  ln -s -- "$(command -v "$tool")" "$fixture/minimal/$tool"
+done
+ln -s -- "$fixture/bin/wl-copy" "$fixture/minimal/wl-copy"
 export CLIP_NO_WL="$fixture/no-wl:$repo/bin"
 expect_status() {
   local expected="$1" status=0
@@ -73,17 +75,13 @@ done
 for command in clip cliptee; do
   export CLIP_COMMAND="$command"
   TERM=xterm-256color script -qefc 'PATH="$CLIP_NO_WL" "$CLIP_COMMAND" < "$CLIP_INPUT" > "$CLIP_STDOUT"' /dev/null </dev/null > "$fixture/osc"
-  "$python_bin" - "$fixture/osc" "$CLIP_INPUT" <<'PY'
-import base64
-import pathlib
-import re
-import sys
-
-output, original = (pathlib.Path(p).read_bytes() for p in sys.argv[1:])
-encoded = re.findall(rb"\x1b\]52;c;([A-Za-z0-9+/=]*)\x07", output)
-assert len(encoded) == 1 and base64.b64decode(encoded[0], validate=True) == original
-assert b"\n" not in encoded[0]
-PY
+  LC_ALL=C grep -aoE $'\033]52;c;[A-Za-z0-9+/=]*\a' "$fixture/osc" > "$fixture/sequences"
+  mapfile -t sequences < "$fixture/sequences"
+  [[ "${#sequences[@]}" == 1 ]]
+  encoded="${sequences[0]#$'\033]52;c;'}"
+  encoded="${encoded%$'\a'}"
+  printf '%s' "$encoded" | base64 --decode > "$fixture/decoded"
+  cmp "$fixture/decoded" "$CLIP_INPUT"
   if [[ "$command" == clip ]]; then
     [[ ! -s "$CLIP_STDOUT" ]]
   else
@@ -104,41 +102,39 @@ grep -Fq 'controlling terminal' "$fixture/error"
 
 cd "$fixture/work"
 mkdir 'dir space'
-touch -- 'README.md' 'main.pdf' 'abstract.pdf' '-leading' $'日本語 #?%\047\042\t\n'
+touch -- 'README.md' 'main.pdf' 'abstract.pdf' '-leading' $'日本語 #?%\047\042\t\n' $'raw-\x80\xff\xc3(\n\n' 'azAZ09-._~:!+@'
 ln -s README.md symlink
-fcopy README.md
+PATH="$fixture/minimal:$repo/bin" clipfile README.md
 printf 'file://%s/README.md\r\n' "$PWD" > "$fixture/expected"
 cmp "$CLIP_DATA" "$fixture/expected"
 cmp "$CLIP_ARGS" <(printf '%s\0' --type text/uri-list)
-fcopy main.pdf abstract.pdf 'dir space' . '-leading' $'日本語 #?%\047\042\t\n' symlink
-printf 'file://%s/main.pdf\r\nfile://%s/abstract.pdf\r\nfile://%s/dir%%20space\r\nfile://%s\r\nfile://%s/-leading\r\nfile://%s/%%E6%%97%%A5%%E6%%9C%%AC%%E8%%AA%%9E%%20%%23%%3F%%25%%27%%22%%09%%0A\r\nfile://%s/README.md\r\n' \
-  "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" > "$fixture/expected"
+clipfile main.pdf abstract.pdf 'dir space' . '-leading' $'日本語 #?%\047\042\t\n' symlink $'raw-\x80\xff\xc3(\n\n' 'azAZ09-._~:!+@'
+printf 'file://%s/main.pdf\r\nfile://%s/abstract.pdf\r\nfile://%s/dir%%20space\r\nfile://%s\r\nfile://%s/-leading\r\nfile://%s/%%E6%%97%%A5%%E6%%9C%%AC%%E8%%AA%%9E%%20%%23%%3F%%25%%27%%22%%09%%0A\r\nfile://%s/README.md\r\nfile://%s/raw-%%80%%FF%%C3%%28%%0A%%0A\r\nfile://%s/azAZ09-._~%%3A%%21%%2B%%40\r\n' \
+  "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" > "$fixture/expected"
 cmp "$CLIP_DATA" "$fixture/expected"
-expect_status 2 fcopy
-expect_status 1 fcopy README.md nonexistent
-expect_status 1 fcopy ''
+expect_status 2 clipfile
+expect_status 1 clipfile README.md nonexistent
+expect_status 1 clipfile ''
 mkfifo fifo
-expect_status 1 fcopy fifo
-expect_status 127 env PATH="$CLIP_NO_WL" fcopy README.md
-expect_status 127 env PATH="$fixture/no-python:$repo/bin" fcopy README.md
-CLIP_FAIL=7 expect_status 7 fcopy README.md
+expect_status 1 clipfile fifo
+expect_status 127 env PATH="$CLIP_NO_WL" clipfile README.md
+CLIP_FAIL=7 expect_status 7 clipfile README.md
 cmp "$CLIP_DATA" "$fixture/expected"
-# Verify the actual configuration and package declarations.
-"$python_bin" - "$repo" <<'PY'
-import pathlib
-import sys
-import tomllib
-
-root = pathlib.Path(sys.argv[1])
-def load(path):
-    return tomllib.loads((root / path).read_text())
-base = load('.config/mise/config.toml')['bootstrap']['packages']
-host = load('.config/mise/config.host.toml')['bootstrap']['packages']
-assert 'apt:wl-clipboard' not in base and host['apt:wl-clipboard'] == 'latest'
-assert base['apt:python3'] == 'latest'
-keys = load('.config/yazi/keymap.toml')['mgr']['prepend_keymap']
-assert [k['run'] for k in keys if k['on'] == '<C-y>'] == ['shell -- fcopy %s']
-PY
+# Verify the package declarations and the actual keymap without Python.
+! grep -Eq '^[[:space:]]*"apt:(wl-clipboard|python3)"[[:space:]]*=' "$repo/.config/mise/config.toml" || exit 1
+awk '
+  /^\[/ { section=$0 }
+  section=="[bootstrap.packages]" && $0=="\"apt:wl-clipboard\" = \"latest\"" { found++ }
+  END { exit !(found==1) }
+' "$repo/.config/mise/config.host.toml"
+awk '
+  /^\[/ { section=$0 }
+  section=="[[mgr.prepend_keymap]]" && $0=="on = \"<C-y>\"" {
+    if (getline && $0=="run = \"shell -- clipfile %s\"") found++
+  }
+  END { exit !(found==1) }
+' "$repo/.config/yazi/keymap.toml"
+[[ ! -e "$repo/bin/fcopy" && ! -L "$repo/bin/fcopy" ]]
 printf 'clipboard text, OSC 52, URI and configuration checks passed\n'
 
 # Actual Yazi key handling with a fake wl-copy; no Wayland session is required.
@@ -164,28 +160,20 @@ if [[ -n "${1:-}" ]]; then
     return 1
   }
   check_uris() {
-    "$python_bin" - "$CLIP_DATA" "$@" <<'PY'
-import pathlib
-import sys
-
-try:
-    data = pathlib.Path(sys.argv[1]).read_bytes()
-except FileNotFoundError:
-    sys.exit(1)
-expected = [(pathlib.Path(p).resolve().as_uri() + '\r\n').encode('ascii') for p in sys.argv[2:]]
-assert sorted(data.splitlines(keepends=True)) == sorted(expected)
-PY
+    [[ -f "$CLIP_DATA" ]] || return 1
+    cmp -s "$CLIP_DATA" <(printf '%s\r\n' "$@") ||
+      { [[ "$#" == 2 ]] && cmp -s "$CLIP_DATA" <(printf '%s\r\n' "$2" "$1"); }
   }
   send_keys() {
     wait_for grep -aFq 'a-first.txt' "$transcript" || return
     printf '\031' # Ctrl+Y with no selection: hovered item.
-    wait_for check_uris "$CLIP_YAZI_DIR/a-first.txt" 2>/dev/null || return
+    wait_for check_uris "file://$CLIP_YAZI_DIR/a-first.txt" 2>/dev/null || return
     printf ' '
     sleep 0.1
     printf ' '
     sleep 0.1
     printf '\031' # Two selected items, not the third hovered item.
-    wait_for check_uris "$CLIP_YAZI_DIR/a-first.txt" "$CLIP_YAZI_DIR/b second.txt" 2>/dev/null || return
+    wait_for check_uris "file://$CLIP_YAZI_DIR/a-first.txt" "file://$CLIP_YAZI_DIR/b%20second.txt" 2>/dev/null || return
     printf 'q'
   }
   mkfifo "$fixture/yazi.input"
