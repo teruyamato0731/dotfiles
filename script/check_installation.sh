@@ -17,8 +17,8 @@ gh_bin="$("${mise}" -C "${HOME}" which gh)"
 test -x "${gh_bin}"
 "${gh_bin}" --version
 
-# Check act's managed XDG configuration with a synthetic workflow. Dry-run
-# selects images without pulling them or starting containers.
+# Check act's managed XDG configuration with a synthetic workflow. Listing
+# requires no Docker daemon; image selection is checked when Docker is available.
 act_bin="$("${mise}" -C "${HOME}" which act)"
 test -x "${act_bin}"
 "${act_bin}" --version
@@ -33,8 +33,19 @@ test "$(realpath -e -- "$HOME/.config/act/actrc")" = "$(realpath -e -- "$repo/.c
       printf '  check-%s:\n    runs-on: ubuntu-%s\n    steps:\n      - run: echo check\n' "${version//./-}" "$version"
     done
   } > workflow.yml
-  XDG_CONFIG_HOME="$HOME/.config" HOME="$fixture" \
-    "${act_bin}" push -W workflow.yml --dryrun --pull=false --no-cache-server --log-prefix-job-id \
+  export XDG_CONFIG_HOME="$HOME/.config" HOME="$fixture"
+  "${act_bin}" push -W workflow.yml --list --secret GITHUB_TOKEN=act-config-check \
+    > act.log 2>&1 || { cat act.log >&2; exit 1; }
+  for version in latest 26.04 24.04 22.04; do
+    grep -Fq "check-${version//./-}" act.log || { cat act.log >&2; exit 1; }
+  done
+  printf 'act configuration list checks passed (4 Ubuntu labels)\n'
+  # act v0.2.98 may contact the Docker API even in dry-run mode.
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    printf 'Skipping act image selection dry-run: Docker daemon unavailable\n'
+    exit 0
+  fi
+  "${act_bin}" push -W workflow.yml --dryrun --pull=false --no-cache-server --log-prefix-job-id \
     --secret GITHUB_TOKEN=act-config-check > act.log 2>&1 || { cat act.log >&2; exit 1; }
   for version in latest 26.04 24.04 22.04; do
     awk -v job="[check-${version//./-}]" -v image="Start image=ghcr.io/catthehacker/ubuntu:act-$version" \
