@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# == 0 )); then
+  printf 'Usage: fcopy PATH [PATH ...]\n' >&2
+  exit 2
+fi
+for tool in python3 wl-copy; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    printf 'fcopy: %s is required.\n' "$tool" >&2
+    exit 127
+  fi
+done
+
+# Validate every path before starting wl-copy. Only URIs, not file contents,
+# are copied; subprocess passes the bytes without shell interpretation.
+exec python3 - "$@" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+uris = []
+try:
+    for arg in sys.argv[1:]:
+        if not arg:
+            raise ValueError("empty path")
+        path = Path(arg).resolve(strict=True)
+        if not (path.is_file() or path.is_dir()):
+            raise ValueError(f"not a regular file or directory: {arg!r}")
+        uris.append(path.as_uri())
+except (OSError, RuntimeError, ValueError) as exc:
+    print(f"fcopy: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    result = subprocess.run(
+        ["wl-copy", "--type", "text/uri-list"],
+        input=("\r\n".join(uris) + "\r\n").encode("ascii"),
+        check=False,
+    )
+except OSError as exc:
+    print(f"fcopy: {exc}", file=sys.stderr)
+    sys.exit(1)
+sys.exit(result.returncode if result.returncode >= 0 else 128 - result.returncode)
+PY

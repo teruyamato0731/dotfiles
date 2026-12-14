@@ -34,6 +34,11 @@ run = "shell --orphan -- code ."
 desc = "Open current directory in VS Code"
 
 [[mgr.prepend_keymap]]
+on = "<C-y>"
+run = "shell -- fcopy %s"
+desc = "Copy files to system clipboard"
+
+[[mgr.prepend_keymap]]
 on = "?"
 run = "help"
 desc = "Open help"

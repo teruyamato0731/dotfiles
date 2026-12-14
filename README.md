@@ -14,7 +14,7 @@
 ## 概要
 
 mise を中心に、Ubuntu 26.04 LTS の開発ツールと設定を管理します。
-Bash・zsh、Git、fzf、Yazi、lazygit、Neovim の共通開発環境に加え、物理ホスト向けに WezTerm やフォントを導入できます。
+Bash・zsh、Git、fzf、Yazi、lazygit、Neovim の共通開発環境に加え、物理ホスト向けに WezTerm やフォント、Wayland クリップボードを導入できます。
 
 ## インストール
 
@@ -33,7 +33,7 @@ sudo apt-get install -y git
 | プロファイル | 用途 |
 | --- | --- |
 | `dev`（既定） | コンテナ・リモート環境を含む共通開発環境 |
-| `host` | dev に加えてフォント・tio・WezTerm を導入する物理ホスト向け環境 |
+| `host` | dev に加えてフォント・tio・WezTerm・wl-clipboard を導入する物理ホスト向け環境 |
 
 ### インストール手順
 
@@ -112,6 +112,10 @@ VS Code のユーザー設定（Open Settings (JSON)）に以下を追加しま�
 </details>
 
 WezTerm からの Docker 接続、タブ・ペイン操作は [WezTerm](docs/wezterm.md) を参照してください。
+
+## クリップボード
+
+Bash・zsh 共通の `clip` / `cliptee` は標準入力を Wayland または OSC 52 でコピーします。host の `fcopy PATH...` と Yazi の Ctrl+Y は Wayland クリップボードにファイルの URI を登録します。詳細・制約は [クリップボード操作](docs/shell.md#クリップボード操作) を参照してください。
 
 ## ドキュメント
 

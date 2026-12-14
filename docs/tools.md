@@ -1,7 +1,7 @@
 # ツール管理・CLI の使い方
 
 インストーラは Ubuntu の基本パッケージを導入し、mise で開発ツールを管理します。
-共有設定は `.config/mise/config.toml` にあり、dev・host の両プロファイルで利用します。host は物理ホスト用のフォント・tio・WezTerm を追加します。
+共有設定は `.config/mise/config.toml` にあり、dev・host の両プロファイルで利用します。host は物理ホスト用のフォント・tio・WezTerm・wl-clipboard を追加します。
 
 ## bootstrap とプロファイル
 
@@ -21,7 +21,7 @@ mise -C "$HOME" run bootstrap:dev
 mise -C "$HOME" run bootstrap:host
 ~~~
 
-host タスクは dev に依存し、フォント・tio・WezTerm を追加します。直接実行しても host 設定の選択や宣言的リソースの適用は行いません。
+host タスクは dev に依存し、フォント・tio・WezTerm を追加します。wl-clipboard は host の宣言的パッケージとして導入されます。直接実行しても host 設定の選択や宣言的リソースの適用は行いません。
 
 ## 個人設定
 
@@ -39,6 +39,7 @@ mise -C "$HOME" run setup
 | 分類 | ツール |
 | --- | --- |
 | Ubuntu 基本パッケージ | bash-completion、zsh、git、curl、gpg、file、unzip、7zip、tree、htop、jq |
+| クリップボード（mise bootstrap 経由の APT） | Python 3（共通、URI 生成用）、wl-clipboard（host のみ） |
 | C/C++（mise bootstrap 経由の APT） | build-essential、cmake、libgtest-dev、ccache、clangd-22、clang-format-22 |
 | ファイル・テキスト | eza、bat、ripgrep（rg）、fd、bottom（btm）、jq |
 | GitHub・リポジトリ | gh、ghq、delta、lazygit、act、fzf |
@@ -105,6 +106,8 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 | `gsw [QUERY]` | ローカル・origin のブランチの切替（同名ならローカル優先、origin のみなら追跡ブランチ作成）。Ctrl+Q で入力名の新規ブランチ作成 |
 | `git wsw [QUERY]` | origin を fetch し、シンボリック参照・名前に archive/wip を含むブランチを除いて選択。隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
 | `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
+| `clip` / `cliptee` | 標準入力を Wayland または OSC 52 でコピー（cliptee は標準出力にも表示） |
+| `fcopy PATH [PATH ...]` | Wayland でファイル・ディレクトリの URI 一覧をコピー |
 | `bathelp COMMAND [ARG...]` | ヘルプ出力を bat で表示 |
 | `batdiff` | 現在の Git 差分を bat で表示 |
 | `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
@@ -118,6 +121,8 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 プレビューは bat で該当行を強調し、プレビュー領域の幅に合わせて折り返します。端末のリサイズや Ctrl+/ による表示切替時にも再描画します。Ctrl+/ で表示切替、Alt+↑ / Alt+↓ または Shift+↑ / Shift+↓ でスクロールできます。Ctrl+O で VS Code を開きます。通常は行・列を指定し、パスにコロンが含まれる場合は `--goto` の曖昧性を避けてファイルのみ開きます。列番号は ripgrep のバイト単位の位置であり、マルチバイト文字を含む行では VS Code の列位置と異なる場合があります。
 
 fzf の選択画面は reverse レイアウトとプレビューを利用します。ブランチ選択・追跡ブランチ作成の詳細は [Git](git.md#ブランチ切替)・[worktree](git.md#worktree) を参照してください。
+
+クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]`、Python 3 は共有設定の同セクションで管理し、追加の Python パッケージは不要です。
 
 ## その他のツール
 
