@@ -17,6 +17,32 @@ gh_bin="$("${mise}" -C "${HOME}" which gh)"
 test -x "${gh_bin}"
 "${gh_bin}" --version
 
+# Check act's managed XDG configuration with a synthetic workflow. Dry-run
+# selects images without pulling them or starting containers.
+act_bin="$("${mise}" -C "${HOME}" which act)"
+test -x "${act_bin}"
+"${act_bin}" --version
+test "$(realpath -e -- "$HOME/.config/act/actrc")" = "$(realpath -e -- "$repo/.config/act/actrc")"
+(
+  fixture="$(mktemp -d)"
+  trap 'rm -rf -- "$fixture"' EXIT
+  cd "$fixture"
+  {
+    printf 'name: act config check\non: push\njobs:\n'
+    for version in latest 26.04 24.04 22.04; do
+      printf '  check-%s:\n    runs-on: ubuntu-%s\n    steps:\n      - run: echo check\n' "${version//./-}" "$version"
+    done
+  } > workflow.yml
+  XDG_CONFIG_HOME="$HOME/.config" HOME="$fixture" \
+    "${act_bin}" push -W workflow.yml --dryrun --pull=false --no-cache-server --log-prefix-job-id \
+    --secret GITHUB_TOKEN=act-config-check > act.log 2>&1 || { cat act.log >&2; exit 1; }
+  for version in latest 26.04 24.04 22.04; do
+    awk -v job="[check-${version//./-}]" -v image="Start image=ghcr.io/catthehacker/ubuntu:act-$version" \
+      'index($0, job) && index($0, image) { found=1 } END { exit !found }' act.log || { cat act.log >&2; exit 1; }
+  done
+  printf 'act configuration dry-run checks passed (4 Ubuntu labels)\n'
+)
+
 # Clipboard dependencies follow the profile; no real Wayland session is needed.
 command -v zsh >/dev/null
 if [[ "$profile" == host ]]; then

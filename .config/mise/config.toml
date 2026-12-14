@@ -55,6 +55,7 @@ if [ -f ~/.config/bash/dotfiles.bashrc ]; then
 fi
 ''' }
 "~/.zshenv" = "~/dotfiles/.config/zsh/.zshenv"
+"~/.config/act" = {}
 "~/.config/bash" = {}
 "~/.config/git" = {}
 "~/.config/lazygit" = {}

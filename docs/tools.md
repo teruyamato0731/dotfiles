@@ -124,13 +124,29 @@ fzf の選択画面は reverse レイアウトとプレビューを利用しま�
 
 クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]` で管理します。URI 生成には Bash と GNU coreutils を使用し、Python や追加パッケージは不要です。
 
+## act（GitHub Actions のローカル実行）
+
+mise で act 本体と `~/.config/act/actrc`（リポジトリ内の `.config/act/actrc`）を dev・host 共通で管理します。gh-act 拡張は不要です。実行には Docker が必要です。
+
+対応するランナーラベルは `ubuntu-latest`、`ubuntu-26.04`、`ubuntu-24.04`、`ubuntu-22.04` で、それぞれ `ghcr.io/catthehacker/ubuntu:act-*` の対応イメージを使用します。GitHub Actions の実ランナーと完全に同一の環境ではありません。
+
+プロジェクトのルートで実行します。
+
+~~~bash
+act -l                 # 実行可能なジョブを確認
+act pull_request       # pull_request イベントのジョブを実行
+act -j JOB_ID          # ジョブを指定
+act -n pull_request    # dry-run
+~~~
+
+プロジェクト固有の設定はルートの `.actrc` に追加できます（act の許可するオプションの範囲内）。公開・デプロイなどの副作用があるジョブを意図せず実行しないよう、実行前に対象ジョブと workflow の内容を確認してください。
+
 ## その他のツール
 
 - gh：GitHub 操作・認証。
 - ghq list / ghq get：リポジトリ管理。
 - btm：対話型リソースモニタ。
 - uv：Python 環境・パッケージ実行。
-- act：Docker が利用可能な環境で GitHub Actions をローカル実行。mise が本体を導入するため gh-act 拡張は不要。
 - yazi / y：ファイル管理。
 
 [WezTerm](wezterm.md) には端末・Docker の連携設定を記載しています。
