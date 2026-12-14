@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# != 0 )); then
+  printf 'Usage: cliptee < text\n' >&2
+  exit 2
+fi
+
+# Keep stdout for tee, and explicitly wait for the copy subprocess.
+exec {copy_fd}> >(clip)
+copy_pid=$!
+tee_status=0
+tee --output-error=warn "/dev/fd/$copy_fd" || tee_status=$?
+exec {copy_fd}>&-
+copy_status=0
+wait "$copy_pid" || copy_status=$?
+if (( copy_status != 0 )); then exit "$copy_status"; fi
+exit "$tee_status"

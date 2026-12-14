@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# != 0 )); then
+  printf 'Usage: clip < text\nUse wl-copy directly for MIME types and other options.\n' >&2
+  exit 2
+fi
+
+if [[ -n "${WAYLAND_DISPLAY:-}" || -n "${WAYLAND_SOCKET:-}" || "${XDG_SESSION_TYPE:-}" == wayland ]] &&
+  command -v wl-copy >/dev/null 2>&1; then
+  # Do not fall back if the Wayland connection or copy fails.
+  exec wl-copy --type 'text/plain;charset=utf-8'
+fi
+
+# Finish encoding before sending a sequence; never write OSC 52 to stdout.
+encoded="$(base64 --wrap=0)"
+if ! printf '\033]52;c;%s\a' "$encoded" > /dev/tty; then
+  printf 'clip: could not write OSC 52 to the controlling terminal.\n' >&2
+  exit 1
+fi

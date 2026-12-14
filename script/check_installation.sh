@@ -17,6 +17,19 @@ gh_bin="$("${mise}" -C "${HOME}" which gh)"
 test -x "${gh_bin}"
 "${gh_bin}" --version
 
+# Clipboard dependencies follow the profile; no real Wayland session is needed.
+command -v zsh >/dev/null
+if [[ "$profile" == host ]]; then
+  test -x "$(command -v wl-copy)"
+  test "$(dpkg-query -W -f='${db:Status-Status}' wl-clipboard)" = installed
+else
+  if [[ "$(dpkg-query -W -f='${db:Status-Status}' wl-clipboard 2>/dev/null || true)" == installed ]]; then
+    printf 'Unexpected wl-clipboard package in dev profile\n' >&2
+    exit 1
+  fi
+fi
+bash "${repo}/script/check_clipboard.sh" "$("${mise}" -C "${HOME}" which yazi)"
+
 # Discover the manual task without executing it through mise.
 "${mise}" -C "${HOME}" tasks info setup >/dev/null
 bash "${repo}/script/check_setup.sh"
@@ -43,7 +56,7 @@ bash --noprofile --rcfile "$HOME/.bashrc" -ic \
 git_config="$(mktemp)"
 trap 'rm -f -- "$git_config"' EXIT
 git config --file "$git_config" --add include.path \~/.config/git/dotfiles.gitconfig
-test "$(git config --file "$git_config" --get include.path)" = '~/.config/git/dotfiles.gitconfig'
+test "$(git config --file "$git_config" --get include.path)" = \~/.config/git/dotfiles.gitconfig
 test "$(git config --file "$git_config" --includes --get init.defaultBranch)" = main
 test "$(git config --file "$git_config" --includes --get core.editor)" = 'code --wait'
 test "$(git config --file "$git_config" --includes --get core.pager)" = delta
