@@ -108,7 +108,7 @@ PATH="$fixture/minimal:$repo/bin" clipfile README.md
 printf 'file://%s/README.md\r\n' "$PWD" > "$fixture/expected"
 cmp "$CLIP_DATA" "$fixture/expected"
 cmp "$CLIP_ARGS" <(printf '%s\0' --type text/uri-list)
-clipfile main.pdf abstract.pdf 'dir space' . '-leading' $'日本語 #?%\047\042\t\n' symlink $'raw-\x80\xff\xc3(\n\n' 'azAZ09-._~:!+@'
+LC_ALL=C.UTF-8 PATH="$fixture/minimal:$repo/bin" clipfile main.pdf abstract.pdf 'dir space' . '-leading' $'日本語 #?%\047\042\t\n' symlink $'raw-\x80\xff\xc3(\n\n' 'azAZ09-._~:!+@'
 printf 'file://%s/main.pdf\r\nfile://%s/abstract.pdf\r\nfile://%s/dir%%20space\r\nfile://%s\r\nfile://%s/-leading\r\nfile://%s/%%E6%%97%%A5%%E6%%9C%%AC%%E8%%AA%%9E%%20%%23%%3F%%25%%27%%22%%09%%0A\r\nfile://%s/README.md\r\nfile://%s/raw-%%80%%FF%%C3%%28%%0A%%0A\r\nfile://%s/azAZ09-._~%%3A%%21%%2B%%40\r\n' \
   "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" "$PWD" > "$fixture/expected"
 cmp "$CLIP_DATA" "$fixture/expected"
