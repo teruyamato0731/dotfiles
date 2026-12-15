@@ -38,8 +38,8 @@ function M.apply_to_config(config)
   config.window_padding = {
     left = 8,
     right = 12,
-    top = 8,
-    bottom = 8,
+    top = 4,
+    bottom = 0,
   }
 
   config.enable_scroll_bar = true
