@@ -41,7 +41,7 @@ Bash の emacs モードでは標準の Ctrl+X Ctrl+E のままであり、エ�
 
 ## クリップボード操作
 
-`clip`、`cliptee`、`clipfile` は `~/dotfiles/bin` の実行可能コマンドであり、Bash・zsh 共通で使用できます。
+`clip`、`cliptee`、`clipfile`、`clippath` は `~/dotfiles/bin` の実行可能コマンドであり、Bash・zsh 共通で使用できます。
 
 ~~~bash
 git diff | clip
@@ -51,7 +51,20 @@ clipfile README.md
 clipfile main.pdf abstract.pdf
 clipfile build/*.pdf
 clipfile .
+clippath
+clippath README.md
+clippath .
+clippath src/main.cpp
+clippath main.pdf abstract.pdf
+clippath src/*.cpp
 ~~~
+
+| コマンド | 用途 |
+| --- | --- |
+| `clip` | 標準入力のコピー |
+| `cliptee` | 標準入力の表示とコピー |
+| `clipfile` | ファイル貼り付け用 URI のコピー |
+| `clippath` | 絶対パスのテキストコピー |
 
 `clip` は Wayland の環境変数（WAYLAND_DISPLAY、WAYLAND_SOCKET、XDG_SESSION_TYPE=wayland のいずれか）と wl-copy が利用可能なら、標準入力を UTF-8 テキストとして wl-copy に渡します。接続・コピーに失敗した場合はその終了コードを返し、OSC 52 へ切り替えてエラーを隠すことはしません。それ以外は GNU base64 で改行なしの Base64 に変換し、OSC 52 を制御端末（/dev/tty）に送ります。標準出力へ制御シーケンスは流しません。制御端末がなければ失敗します。
 
@@ -60,6 +73,8 @@ clipfile .
 OSC 52 はターミナルが許可・対応している場合のみ機能します。送信の成功はコピーの受理を保証せず、最大サイズ・SSH・Dev Container・ターミナルマルチプレクサの設定などによって制限されます。OSC 52 の入力全体を Base64 化してから送るため、大容量データの転送には適しません。
 
 `clipfile` は Bash と GNU realpath -e で全パスを厳密に解決し、絶対 file URI に変換してから CRLF 区切り（末尾も CRLF）の text/uri-list を wl-copy へ渡します。RFC 3986 の非予約文字とパス区切りのスラッシュ以外をバイト単位でパーセントエンコードします。空白・日本語・引用符・末尾改行・非 UTF-8 バイトも保持し、シンボリックリンクは解決します。Python や jq は使用しません。引数なし、不正なパス、依存ツール不足、Wayland 接続失敗はエラーです。ファイル内容は読み込まず、コピー・移動や実体の転送を行いません。貼り付け先が URI リストを受け付け、元のファイルにアクセスできる必要があります。
+
+`clippath` は引数なしなら現在のディレクトリ、引数ありなら指定したパスを GNU `realpath -e --` で解決し、シンボリックリンクを解決した絶対パスをテキストとして `clip` に渡します。複数指定は引数順の LF 区切りで、末尾に区切りの改行は追加しません。空白、日本語、引用符、タブ、改行（ファイル名自体の末尾改行を含む）を保持します。空文字列・存在しないパスなどの解決失敗時はコピーせず、コピー失敗時は `clip` の終了状態を返します。正常時に標準出力はありません。Wayland・OSC 52 の条件と制限は `clip` と共通です。改行を含む名前も許す人間向けテキストであり、機械処理用の一意に分離できる形式ではありません。Dev Container や SSH では実行環境上の絶対パスであり、ホスト側のパスに変換されません。
 
 host プロファイルに wl-clipboard を導入します。dev には導入しません。clipfile の OSC 52 フォールバック、X11 対応、コンテナからホストへのファイル転送は対象外です。Yazi での利用は [Yazi](yazi.md#ファイルをコピーする) を参照してください。
 
