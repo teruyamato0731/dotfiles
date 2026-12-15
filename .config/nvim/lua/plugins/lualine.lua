@@ -1,7 +1,7 @@
 require("lualine").setup({
   options = {
     icons_enabled = false,
-    theme = "auto",
+    theme = "monokai-pro",
     component_separators = { left = "|", right = "|" },
     section_separators = "",
     globalstatus = true,

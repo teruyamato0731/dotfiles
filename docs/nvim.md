@@ -12,7 +12,7 @@ dev・host の両プロファイルで mise により Neovim を導入します�
 ~/dotfiles/install.sh dev
 ~~~
 
-`~/.config/nvim` をリポジトリへリンクし、bootstrap で nvim:sync を実行します。Neovim は mise で 0.12.6 に固定し、7つのプラグインは nvim-pack-lock.json でコミットまで固定します。既存の fzf・fd・rg・bat を利用するため、別のプラグインマネージャや Nerd Font は不要です。
+`~/.config/nvim` をリポジトリへリンクし、bootstrap で nvim:sync を実行します。Neovim は mise で 0.12.6 に固定し、8つのプラグインは nvim-pack-lock.json でコミットまで固定します。既存の fzf・fd・rg・bat を利用するため、別のプラグインマネージャや Nerd Font は不要です。
 
 ### 既存環境の更新
 
@@ -55,6 +55,7 @@ EDITOR・VISUAL の既定は edit のままです。Git・lazygit・Yazi のエ�
 | oil.nvim | ディレクトリ編集 |
 | gitsigns.nvim | Git 差分・hunk 操作 |
 | lualine.nvim | ステータス行 |
+| monokai-pro.nvim | Monokai Extended に近い配色 |
 | nvim-lspconfig | ネイティブ LSP 向けの設定データ |
 | nvim-treesitter | 固定パーサ・query の導入 |
 
@@ -172,7 +173,7 @@ Oil はディレクトリを編集可能なバッファとして表示します�
 Gitsigns は追跡ファイルの差分を sign column に表示します。]c / [c で移動、Space, g, p でプレビュー、Space, g, s で stage／unstage します。hunk 用キーはバッファローカルで、diff ウィンドウでは標準の差分移動を維持します。
 `:Gitsigns reset_hunk` は意図的に変更を破棄する場合だけ使います（専用キーなし）。Git 状態 picker は確認用で、直接 stage/unstage/reset するキーを無効化しています。リポジトリ全体の操作は lazygit、Git CLI、VS Code を利用してください。
 
-Lualine はモード・ブランチ・差分数・診断数・相対パス・エンコーディング・ファイル形式/種別・カーソル位置を共通ステータス行に表示します。標準カラースキームに追従し、Nerd Font は不要です。自動 blame は無効で、言語サーバは対象バッファで起動します。
+Lualine はモード・ブランチ・差分数・診断数・相対パス・エンコーディング・ファイル形式/種別・カーソル位置を共通ステータス行に表示します。Monokai Pro の専用テーマを使用し、Nerd Font は不要です。自動 blame は無効で、言語サーバは対象バッファで起動します。
 gcd の後に nvim . を起動したり、別ペインで rgf・Yazi・lazygit を使ったりできます。
 
 ## C/C++・Python 開発
@@ -249,9 +250,17 @@ bootstrap または明示的な nvim:sync でパーサを同期します。バ�
 [mise Neovim Cookbook](https://mise.jdx.dev/mise-cookbook/neovim.html) を参考に mise 設定の run 文字列を Bash、複数行の Python/Bash shebang 付き文字列を各言語としてハイライトします。他の TOML は対象外です。Bash タスクの MISE・USAGE メタデータのコメントは各行を TOML・KDL としてハイライトします。
 独自インデント・折り畳み・text object・自動整形は追加しません。
 
+## テーマ
+
+[monokai-pro.nvim](https://github.com/loctvl842/monokai-pro.nvim) の Classic フィルターを採用し、bat・Yazi の Monokai Extended に近づけます。リビジョンは `a68e38b8e55d69a215d0f02598900a79c356da9d` に固定し、背景 #222222、通常文字 #f8f8f2、紫 #be84ff、コメント #75715e を上書きします。端末パレット・アイコンはテーマから変更しません。Lualine は専用テーマ、fzf-lua は Neovim の色を利用します。
+
+既存環境では変更取得後、他の Neovim を終了して `mise -C "$HOME" run nvim:sync` を実行してください。未同期の場合は従来どおり基本設定・標準テーマにフォールバックします。
+
+構文解析・Tree-sitter capture・LSP セマンティックトークンにより着色対象が異なるため、bat とすべてのトークンの色が一致することは保証しません。個別のハイライト上書きは追加せず、テーマの定義を利用します。
+
 ## エディタ設定とクリップボード
 
-標準カラースキーム、filetype と EditorConfig のインデント設定を維持します。行番号・マウス・永続 undo・検索強調・分割方向は `.config/nvim/lua/config/options.lua` で設定します。
+filetype と EditorConfig のインデント設定を維持します。行番号・マウス・永続 undo・検索強調・分割方向は `.config/nvim/lua/config/options.lua` で設定します。
 無名レジスタを OS クリップボードに切り替えません。y・p は内部編集用、Space, y + motion（例 iw）、Space, y, y / Space, Y は行のコピー、Visual 選択後 Space, y は選択のコピーに使います。プロバイダがあれば標準の `"+y` も利用できます。
 
 Neovim がプロバイダを自動選択します。端末が対応し、優先度の高い他のプロバイダがなければ OSC 52 も使用します。独自プロバイダや環境固有の検出はありません。デスクトップからの貼り付けは端末の Ctrl+Shift+V（通常 Insert モード）を使用し、端末からのクリップボード読み取りは未対応の場合があります。
@@ -285,7 +294,7 @@ mise -C "$HOME" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ~~~
 
-両プロファイルの自動テストでは固定・基本モード起動、プラグイン同期とロックの不変性、キー・オプション、Git ルート、Gitsigns・Oil、パーサ・mise injection、実際の C/C++・Python・TOML LSP 接続・診断・手動整形・保存時整形がないことを検証します。プロジェクト端末の子シェル cwd と元ウィンドウへの復帰も検証します。Git/curl のガードは同期済み状態で該当コマンドによるダウンロードがないことを確認するもので、完全なネットワーク隔離ではありません。
+両プロファイルの自動テストでは固定・基本モード起動、Classic の実ハイライト・Lualine・再起動時の配色、旧プラグイン構成からの同期、プラグイン同期とロックの不変性、キー・オプション、Git ルート、Gitsigns・Oil、パーサ・mise injection、実際の C/C++・Python・TOML LSP 接続・診断・手動整形・保存時整形がないことを検証します。プロジェクト端末の子シェル cwd と元ウィンドウへの復帰も検証します。Git/curl のガードは同期済み状態で該当コマンドによるダウンロードがないことを確認するもので、完全なネットワーク隔離ではありません。
 
 ホスト・Dev Container での対話確認：
 

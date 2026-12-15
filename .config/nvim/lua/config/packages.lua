@@ -2,6 +2,11 @@ local M = {}
 
 M.specs = {
   {
+    name = "monokai-pro.nvim",
+    src = "https://github.com/loctvl842/monokai-pro.nvim",
+    version = "a68e38b8e55d69a215d0f02598900a79c356da9d",
+  },
+  {
     name = "which-key.nvim",
     src = "https://github.com/folke/which-key.nvim",
     version = "v3.17.0",
