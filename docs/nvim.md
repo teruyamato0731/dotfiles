@@ -253,7 +253,7 @@ bootstrap または明示的な nvim:sync でパーサを同期します。バ�
 
 ## テーマ
 
-[monokai-pro.nvim](https://github.com/loctvl842/monokai-pro.nvim) の Classic フィルターを採用し、bat・Yazi の Monokai Extended に近づけます。リビジョンは `a68e38b8e55d69a215d0f02598900a79c356da9d` に固定し、背景 #222222、通常文字 #f8f8f2、紫 #be84ff、コメント #75715e を上書きします。端末パレット・アイコンはテーマから変更しません。Lualine は専用テーマ、fzf-lua は Neovim の色を利用します。
+[monokai-pro.nvim](https://github.com/loctvl842/monokai-pro.nvim) の Classic フィルターを採用し、bat・Yazi の Monokai Extended に近づけます。リビジョンは `a68e38b8e55d69a215d0f02598900a79c356da9d` に固定し、通常背景 #232629（WezTerm と同色）、補助背景（dark1） #202326、通常文字 #f8f8f2、紫 #be84ff、コメント #75715e を上書きします。Markdown のコードブロックとその区切りの背景は dark1 を利用し、通常背景よりわずかに暗くします。端末パレット・アイコンはテーマから変更しません。Lualine は専用テーマ、fzf-lua は Neovim の色を利用します。
 
 既存環境では変更取得後、他の Neovim を終了して `mise -C "$HOME" run nvim:sync` を実行してください。未同期の場合は従来どおり基本設定・標準テーマにフォールバックします。
 

@@ -14,7 +14,9 @@ local function check_theme()
     assert(actual == expected, ("%s.%s: expected #%06x, got %s"):format(
       group, field, expected, actual and ("#%06x"):format(actual) or "nil"))
   end
-  color("Normal", "bg", 0x222222)
+  color("Normal", "bg", 0x232629)
+  color("@markup.raw.block.markdown", "bg", 0x202326)
+  color("@markup.raw.delimiter.markdown", "bg", 0x202326)
   color("Normal", "fg", 0xf8f8f2)
   color("Comment", "fg", 0x75715e)
   color("Number", "fg", 0xbe84ff)

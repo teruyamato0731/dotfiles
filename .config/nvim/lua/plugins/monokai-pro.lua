@@ -11,7 +11,8 @@ require("monokai-pro").setup({
     end
 
     return {
-      background = "#222222",
+      background = "#232629",
+      dark1 = "#202326",
       text = "#f8f8f2",
       accent6 = "#be84ff",
       dimmed3 = "#75715e",
