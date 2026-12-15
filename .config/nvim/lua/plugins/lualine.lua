@@ -1,7 +1,13 @@
+-- Reuse the supplied theme without mutating its cached module.
+local theme = vim.deepcopy(require("lualine.themes.monokai-pro"))
+theme.normal.a.bg = "#57584f"
+theme.normal.a.fg = "#f8f8f2"
+theme.normal.b.fg = "#c0c1b5"
+
 require("lualine").setup({
   options = {
     icons_enabled = false,
-    theme = "monokai-pro",
+    theme = theme,
     component_separators = { left = "|", right = "|" },
     section_separators = "",
     globalstatus = true,

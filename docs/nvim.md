@@ -45,6 +45,7 @@ EDITOR・VISUAL の既定は edit のままです。Git・lazygit・Yazi のエ�
 | Python | Tree-sitter | ty、Ruff | Ruff |
 | TOML | Tree-sitter | Tombi（mise 設定では mise も追加） | Tombi |
 | Lua、Markdown | 同梱 Tree-sitter | — | — |
+| HTML | Tree-sitter（Markdown 内の HTML を含む） | — | — |
 | Bash、YAML、JSON、KDL | Tree-sitter | — | — |
 | その他 | 標準ランタイム | — | — |
 
@@ -173,7 +174,7 @@ Oil はディレクトリを編集可能なバッファとして表示します�
 Gitsigns は追跡ファイルの差分を sign column に表示します。]c / [c で移動、Space, g, p でプレビュー、Space, g, s で stage／unstage します。hunk 用キーはバッファローカルで、diff ウィンドウでは標準の差分移動を維持します。
 `:Gitsigns reset_hunk` は意図的に変更を破棄する場合だけ使います（専用キーなし）。Git 状態 picker は確認用で、直接 stage/unstage/reset するキーを無効化しています。リポジトリ全体の操作は lazygit、Git CLI、VS Code を利用してください。
 
-Lualine はモード・ブランチ・差分数・診断数・相対パス・エンコーディング・ファイル形式/種別・カーソル位置を共通ステータス行に表示します。Monokai Pro の専用テーマを使用し、Nerd Font は不要です。自動 blame は無効で、言語サーバは対象バッファで起動します。
+Lualine はモード・ブランチ・差分数・診断数・相対パス・エンコーディング・ファイル形式/種別・カーソル位置を共通ステータス行に表示します。Monokai Pro の専用テーマを再利用し、Normal の a（背景 #57584f、文字 #f8f8f2）と b（文字 #c0c1b5）のみ調整します。Nerd Font は不要です。自動 blame は無効で、言語サーバは対象バッファで起動します。
 gcd の後に nvim . を起動したり、別ペインで rgf・Yazi・lazygit を使ったりできます。
 
 ## C/C++・Python 開発
@@ -241,7 +242,7 @@ Space, c, f で明示的に整形します。指定されたフォーマッタ�
 
 ## Tree-sitter ハイライト
 
-固定した nvim-treesitter（main API）と aqua の tree-sitter CLI 0.27.2 を利用します。追加パーサは C、C++、Python、Bash、TOML、YAML、JSON、KDL です。Lua・Markdown は Neovim 同梱パーサを利用し、JSONC・zsh は通常の構文ハイライトを維持します。追加 LSP、Node.js、APT パッケージは不要です。
+固定した nvim-treesitter（main API）と aqua の tree-sitter CLI 0.27.2 を利用します。追加パーサは C、C++、Python、Bash、TOML、YAML、JSON、KDL、HTML です。HTML と依存クエリ html_tags を同期し、標準の Markdown injection により HTML ブロック・インラインタグ・属性・属性値も着色します。Lua・Markdown は Neovim 同梱パーサを利用し、JSONC・zsh は通常の構文ハイライトを維持します。追加 LSP、Node.js、APT パッケージは不要です。
 
 bootstrap または明示的な nvim:sync でパーサを同期します。バイナリ・query は通常のユーザー向けパーサとは別の `stdpath("data")/dotfiles-treesitter` に配置し、固定プラグインの定義をリビジョンの管理元とします。同期は欠損・古いパーサや query を修復します。通常起動時にダウンロード・ビルドは行いません。不完全なら管理パスを有効化せず、標準ハイライトを利用します。
 調査は `:checkhealth vim.treesitter`、`:InspectTree`、`:Inspect` を使います。プラグインが読み込まれていれば `:checkhealth nvim-treesitter` も使用できます。利用できない場合は起動時メッセージと同期状態を確認します。
@@ -256,7 +257,7 @@ bootstrap または明示的な nvim:sync でパーサを同期します。バ�
 
 既存環境では変更取得後、他の Neovim を終了して `mise -C "$HOME" run nvim:sync` を実行してください。未同期の場合は従来どおり基本設定・標準テーマにフォールバックします。
 
-構文解析・Tree-sitter capture・LSP セマンティックトークンにより着色対象が異なるため、bat とすべてのトークンの色が一致することは保証しません。個別のハイライト上書きは追加せず、テーマの定義を利用します。
+構文解析・Tree-sitter capture・LSP セマンティックトークンにより着色対象が異なるため、bat とすべてのトークンの色が一致することは保証しません。Markdown に限り太字 #f92672（bold）、斜体 #e42e70（italic）、見出し #fd971f（既存スタイルを維持）を上書きします。その他はテーマの定義を利用し、太字と斜体の重なりは標準の Tree-sitter capture の合成に委ねます。
 
 ## エディタ設定とクリップボード
 
@@ -294,7 +295,7 @@ mise -C "$HOME" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ~~~
 
-両プロファイルの自動テストでは固定・基本モード起動、Classic の実ハイライト・Lualine・再起動時の配色、旧プラグイン構成からの同期、プラグイン同期とロックの不変性、キー・オプション、Git ルート、Gitsigns・Oil、パーサ・mise injection、実際の C/C++・Python・TOML LSP 接続・診断・手動整形・保存時整形がないことを検証します。プロジェクト端末の子シェル cwd と元ウィンドウへの復帰も検証します。Git/curl のガードは同期済み状態で該当コマンドによるダウンロードがないことを確認するもので、完全なネットワーク隔離ではありません。
+両プロファイルの自動テストでは固定・基本モード起動、Classic の実ハイライト・Lualine・再起動時の配色、旧プラグイン構成からの同期、プラグイン同期とロックの不変性、キー・オプション、Git ルート、Gitsigns・Oil、パーサ・Markdown HTML injection・強調表示の capture と色・mise injection、実際の C/C++・Python・TOML LSP 接続・診断・手動整形・保存時整形がないことを検証します。プロジェクト端末の子シェル cwd と元ウィンドウへの復帰も検証します。Git/curl のガードは同期済み状態で該当コマンドによるダウンロードがないことを確認するもので、完全なネットワーク隔離ではありません。
 
 ホスト・Dev Container での対話確認：
 

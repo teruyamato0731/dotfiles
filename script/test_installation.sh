@@ -22,8 +22,8 @@ fi
 
 bash "${repo}/install.sh" "${profile}"
 
-# Exercise an upgrade from the previous seven-plugin set without modifying
-# the real installed checkouts. Run the same sync task in isolated Nvim data.
+# Exercise an upgrade from the previous seven-plugin and eight-parser set
+# without modifying the real installed checkouts.
 (
   fixture="$(mktemp -d)"
   trap 'rm -rf -- "$fixture"' EXIT
@@ -33,7 +33,16 @@ bash "${repo}/install.sh" "${profile}"
   for plugin in "$data/site/pack/core/opt/"*; do
     [[ "${plugin##*/}" == monokai-pro.nvim ]] || cp -a --reflink=auto -- "$plugin" "$opt/"
   done
+  parsers="${fixture}/data/nvim/dotfiles-treesitter"
   cp -a --reflink=auto -- "$data/dotfiles-treesitter" "${fixture}/data/nvim/"
+  # Point the copied query links at the copied locked checkout, and remove
+  # only the HTML additions to reproduce the previous parser installation.
+  for query in "$parsers/queries/"*; do
+    test -L "$query"
+    ln -sfn -- "$opt/nvim-treesitter/runtime/queries/${query##*/}" "$query"
+  done
+  rm -- "$parsers/parser/html.so" "$parsers/parser-info/html.revision" \
+    "$parsers/queries/html" "$parsers/queries/html_tags"
   mise="$(command -v mise || true)"
   mise="${mise:-$HOME/.local/bin/mise}"
   nvim="$("$mise" -C "$HOME" which nvim)"
@@ -50,7 +59,17 @@ bash "${repo}/install.sh" "${profile}"
     XDG_CACHE_HOME="$fixture/cache" XDG_STATE_HOME="$fixture/state" \
     "$nvim" --headless -u "$HOME/.config/nvim/init.lua" -i NONE \
     -l "$repo/script/check_nvim.lua" theme
-  printf 'Neovim theme upgrade checks passed\n'
+  test -f "$parsers/parser/html.so"
+  test -f "$parsers/parser-info/html.revision"
+  for query in html html_tags; do
+    test "$(realpath -e -- "$parsers/queries/$query")" = \
+      "$(realpath -e -- "$opt/nvim-treesitter/runtime/queries/$query")"
+  done
+  "$mise" -C "$HOME" exec -- env GIT_ALLOW_PROTOCOL= XDG_DATA_HOME="$fixture/data" \
+    XDG_CACHE_HOME="$fixture/cache" XDG_STATE_HOME="$fixture/state" \
+    "$nvim" --headless -u "$HOME/.config/nvim/init.lua" -i NONE \
+    -l "$repo/script/check_nvim_treesitter.lua"
+  printf 'Neovim theme and HTML parser upgrade checks passed\n'
 )
 
 # Simulate the previous managed Bash block before reinstalling. Keep its

@@ -17,6 +17,18 @@ require("monokai-pro").setup({
       dimmed3 = "#75715e",
     }
   end,
+  override = function()
+    local highlights = {
+      ["@markup.strong.markdown_inline"] = { fg = "#f92672", bold = true },
+      ["@markup.italic.markdown_inline"] = { fg = "#e42e70", italic = true },
+      ["@markup.heading.markdown"] = { fg = "#fd971f", bold = true },
+    }
+    -- Classic defines the six heading levels separately, without bold.
+    for level = 1, 6 do
+      highlights["@markup.heading." .. level .. ".markdown"] = { fg = "#fd971f" }
+    end
+    return highlights
+  end,
 })
 
 vim.cmd.colorscheme("monokai-pro-classic")

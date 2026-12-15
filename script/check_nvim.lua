@@ -25,9 +25,22 @@ local function check_theme()
   color("@lsp.type.number", "fg", 0xbe84ff)
 
   local options = require("lualine").get_config().options
-  assert(options.theme == "monokai-pro" and not options.icons_enabled)
-  color("lualine_a_normal", "bg", 0xe6db74)
+  assert(not options.icons_enabled)
+  local upstream = require("lualine.themes.monokai-pro")
+  local expected = vim.deepcopy(upstream)
+  expected.normal.a.bg = "#57584f"
+  expected.normal.a.fg = "#f8f8f2"
+  expected.normal.b.fg = "#c0c1b5"
+  assert(vim.deep_equal(options.theme, expected), "Unexpected Lualine theme changes")
+  assert(upstream.normal.a.bg == "#e6db74", "Upstream Lualine theme was mutated")
+  color("lualine_a_normal", "bg", 0x57584f)
+  color("lualine_a_normal", "fg", 0xf8f8f2)
+  color("lualine_b_normal", "bg", 0x3b3c35)
+  color("lualine_b_normal", "fg", 0xc0c1b5)
   color("lualine_a_visual", "bg", 0xbe84ff)
+  color("lualine_a_insert", "bg", 0xa6e22e)
+  color("lualine_a_command", "bg", 0xe6db74)
+  color("lualine_a_replace", "bg", 0xf92672)
   assert(vim.fn.filereadable(vim.fs.joinpath(vim.fn.stdpath("cache"),
     "monokai-pro-classic.json")) == 1, "Classic cache missing")
   print("Neovim Monokai Classic highlight and lualine checks passed")

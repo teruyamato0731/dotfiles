@@ -38,12 +38,64 @@ local samples = {
   yaml = { "value: 1" },
   lua = { "local value = 1" },
   markdown = { "# Heading", "", "**bold**" },
+  html = { '<div class="example">Hello</div>' },
   kdl = { 'arg "<name>"' },
 }
 for ft, lines in pairs(samples) do
   local buf = buffer(ft, lines)
   vim.api.nvim_buf_delete(buf, { force = true })
 end
+
+-- Test real Markdown injection and capture names, not just parser presence.
+local markdown_lines = {
+  "# Heading",
+  "",
+  "**bold** and *italic* and ***both***",
+  "",
+  '<div class="block">Block</div>',
+  "",
+  'Inline <span class="inline">text</span>.',
+}
+local markdown, markdown_parser = buffer("markdown", markdown_lines)
+local function capture(row, needle, lang, name)
+  local col = assert(markdown_lines[row]:find(needle, 1, true), needle) - 1
+  local captures = vim.treesitter.get_captures_at_pos(markdown, row - 1, col)
+  assert(vim.iter(captures):any(function(item)
+    return item.lang == lang and item.capture == name
+  end), ("Missing %s.%s for %s: %s"):format(name, lang, needle, vim.inspect(captures)))
+end
+local function highlight(name, fg, style)
+  local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+  assert(hl.fg == fg and (not style or hl[style]),
+    "Unexpected Markdown/HTML highlight: " .. name .. " " .. vim.inspect(hl))
+end
+capture(1, "Heading", "markdown", "markup.heading.1")
+capture(3, "bold", "markdown_inline", "markup.strong")
+capture(3, "italic", "markdown_inline", "markup.italic")
+capture(3, "both", "markdown_inline", "markup.strong")
+capture(3, "both", "markdown_inline", "markup.italic")
+highlight("@markup.strong.markdown_inline", 0xf92672, "bold")
+highlight("@markup.italic.markdown_inline", 0xe42e70, "italic")
+highlight("@markup.heading.markdown", 0xfd971f, "bold")
+for level = 1, 6 do
+  local name = "@markup.heading." .. level .. ".markdown"
+  highlight(name, 0xfd971f)
+  assert(not vim.api.nvim_get_hl(0, { name = name, link = false }).bold,
+    "Heading level style changed: " .. name)
+end
+assert(markdown_parser:children().html, "Markdown HTML block injection missing")
+local inline = assert(markdown_parser:children().markdown_inline, "Markdown inline parser missing")
+assert(inline:children().html, "Markdown inline HTML injection missing")
+for _, sample in ipairs({ { 5, "div", "block" }, { 7, "span", "inline" } }) do
+  capture(sample[1], sample[2], "html", "tag")
+  capture(sample[1], "class", "html", "tag.attribute")
+  capture(sample[1], '"' .. sample[3] .. '"', "html", "string")
+end
+highlight("@tag", 0xf92672)
+highlight("@tag.attribute", 0x66d9ef)
+highlight("@string", 0xe6db74)
+vim.api.nvim_buf_delete(markdown, { force = true })
+print("Neovim Markdown HTML injection and emphasis checks passed")
 
 local root = vim.fn.tempname()
 local lines = { "[tasks.example]", 'run = "echo hello"' }
