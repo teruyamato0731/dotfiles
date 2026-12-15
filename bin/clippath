@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# == 0 )); then
+  set -- .
+fi
+
+# Resolve all paths before copying. Preserve filename newlines with a sentinel.
+paths=()
+for arg in "$@"; do
+  if [[ -z "$arg" ]]; then
+    printf 'clippath: empty path.\n' >&2
+    exit 1
+  fi
+  path="$(realpath -e -- "$arg" && printf '.')" || exit "$?"
+  paths+=("${path%$'\n.'}")
+done
+
+# Remove only the final separator, not any newline in the last filename.
+printf -v payload '%s\n' "${paths[@]}"
+printf '%s' "${payload%$'\n'}" | clip

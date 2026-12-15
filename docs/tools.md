@@ -106,8 +106,10 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 | `gsw [QUERY]` | ローカル・origin のブランチの切替（同名ならローカル優先、origin のみなら追跡ブランチ作成）。Ctrl+Q で入力名の新規ブランチ作成 |
 | `git wsw [QUERY]` | origin を fetch し、シンボリック参照・名前に archive/wip を含むブランチを除いて選択。隣接 worktree を作成・再利用して VS Code で開く（親シェルの cwd は維持） |
 | `rgf [QUERY...]` | ripgrep で対話検索し bat でプレビュー。Ctrl+O で該当行を VS Code で開く |
-| `clip` / `cliptee` | 標準入力を Wayland または OSC 52 でコピー（cliptee は標準出力にも表示） |
-| `clipfile PATH [PATH ...]` | Wayland でファイル・ディレクトリの URI 一覧をコピー |
+| `clip` | 標準入力を Wayland または OSC 52 でコピー |
+| `cliptee` | 標準入力の表示とコピー（Wayland または OSC 52） |
+| `clipfile PATH [PATH ...]` | Wayland でファイル貼り付け用 URI をコピー |
+| `clippath [PATH ...]` | 絶対パスのテキストコピー（Wayland または OSC 52、引数なしは現在のディレクトリ） |
 | `bathelp COMMAND [ARG...]` | ヘルプ出力を bat で表示 |
 | `batdiff` | 現在の Git 差分を bat で表示 |
 | `cab USERNAME` | GitHub ユーザーの Co-Authored-By を生成 |
@@ -122,7 +124,7 @@ EDITOR・VISUAL は edit、Git のエディタは code --wait です。[Git](git
 
 fzf の選択画面は reverse レイアウトとプレビューを利用します。ブランチ選択・追跡ブランチ作成の詳細は [Git](git.md#ブランチ切替)・[worktree](git.md#worktree) を参照してください。
 
-クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]` で管理します。URI 生成には Bash と GNU coreutils を使用し、Python や追加パッケージは不要です。
+クリップボードコマンドの使い方と制約は [Bash・zsh・fzf](shell.md#クリップボード操作) を参照してください。wl-clipboard は `config.host.toml` の `[bootstrap.packages]` で管理します。URI 生成と絶対パス解決には Bash と GNU coreutils を使用し、Python や追加パッケージは不要です。`clippath` は `clippath README.md` や `clippath main.pdf abstract.pdf` のように使用し、全パスの解決後に LF 区切り（末尾区切りなし）で `clip` に渡します。Dev Container・SSH では実行環境上のパスをコピーし、ホスト側のパスへ変換しません。
 
 ## act（GitHub Actions のローカル実行）
 

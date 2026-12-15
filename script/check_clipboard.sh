@@ -120,6 +120,71 @@ expect_status 1 clipfile fifo
 expect_status 127 env PATH="$CLIP_NO_WL" clipfile README.md
 CLIP_FAIL=7 expect_status 7 clipfile README.md
 cmp "$CLIP_DATA" "$fixture/expected"
+# Absolute path text uses clip's backend, not the URI MIME type.
+check_clippath() {
+  clippath "$@" > "$CLIP_STDOUT"
+  cmp "$CLIP_DATA" "$fixture/expected"
+  cmp "$CLIP_ARGS" <(printf '%s\0' --type 'text/plain;charset=utf-8')
+  [[ ! -s "$CLIP_STDOUT" ]]
+}
+printf '%s' "$PWD" > "$fixture/expected"
+check_clippath
+check_clippath .
+printf '%s/README.md' "$PWD" > "$fixture/expected"
+check_clippath README.md
+check_clippath "$PWD/README.md"
+check_clippath symlink
+PATH="$fixture/minimal:$repo/bin" clippath README.md > "$CLIP_STDOUT"
+cmp "$CLIP_DATA" "$fixture/expected"
+cmp "$CLIP_ARGS" <(printf '%s\0' --type 'text/plain;charset=utf-8')
+[[ ! -s "$CLIP_STDOUT" ]]
+ln -s 'dir space' dirlink
+printf '%s/dir space' "$PWD" > "$fixture/expected"
+check_clippath dirlink
+check_clippath 'dir space'
+printf '%s\n%s' "$PWD/main.pdf" "$PWD/abstract.pdf" > "$fixture/expected"
+check_clippath main.pdf abstract.pdf
+printf '%s\n%s' "$PWD/abstract.pdf" "$PWD/main.pdf" > "$fixture/expected"
+(export LC_ALL=C; check_clippath *.pdf)
+export CLIP_PATH_SPECIAL=$'日本語 #?%\047\042\t\n' CLIP_PATH_RAW=$'raw-\x80\xff\xc3(\n\n'
+printf '%s\n%s\n%s\n%s' "$PWD/-leading" "$PWD/$CLIP_PATH_SPECIAL" "$PWD/dir space" "$PWD/$CLIP_PATH_RAW" > "$fixture/expected"
+check_clippath '-leading' "$CLIP_PATH_SPECIAL" 'dir space' "$CLIP_PATH_RAW"
+# Failed validation or copy must preserve the previous clipboard contents.
+ln -s nonexistent dangling
+for invalid in '' nonexistent dangling; do
+  expect_status 1 clippath README.md "$invalid" > "$CLIP_STDOUT"
+  [[ ! -s "$CLIP_STDOUT" ]]
+  cmp "$CLIP_DATA" "$fixture/expected"
+  cmp "$CLIP_ARGS" <(printf '%s\0' --type 'text/plain;charset=utf-8')
+done
+CLIP_FAIL=7 expect_status 7 clippath README.md > "$CLIP_STDOUT"
+[[ ! -s "$CLIP_STDOUT" ]]
+cmp "$CLIP_DATA" "$fixture/expected"
+# The PTY fixture checks the exact OSC 52 payload and absence of stdout.
+TERM=xterm-256color script -qefc 'PATH="$CLIP_NO_WL" clippath "-leading" "$CLIP_PATH_SPECIAL" "dir space" "$CLIP_PATH_RAW" > "$CLIP_STDOUT"' /dev/null </dev/null > "$fixture/osc"
+LC_ALL=C grep -aoE $'\033]52;c;[A-Za-z0-9+/=]*\a' "$fixture/osc" > "$fixture/sequences"
+mapfile -t sequences < "$fixture/sequences"
+[[ "${#sequences[@]}" == 1 ]]
+encoded="${sequences[0]#$'\033]52;c;'}"
+encoded="${encoded%$'\a'}"
+printf '%s' "$encoded" | base64 --decode > "$fixture/decoded"
+cmp "$fixture/decoded" "$fixture/expected"
+[[ ! -s "$CLIP_STDOUT" ]]
+cmp "$CLIP_DATA" "$fixture/expected"
+if TERM=xterm-256color script -qefc 'PATH="$CLIP_NO_WL" clippath README.md nonexistent > "$CLIP_STDOUT"' /dev/null </dev/null > "$fixture/osc"; then exit 1; fi
+! LC_ALL=C grep -aqF $'\033]52;c;' "$fixture/osc" || exit 1
+[[ ! -s "$CLIP_STDOUT" ]]
+expect_status 1 setsid --wait env PATH="$CLIP_NO_WL" clippath README.md > "$CLIP_STDOUT" 2> "$fixture/error"
+[[ ! -s "$CLIP_STDOUT" ]]
+grep -Fq 'controlling terminal' "$fixture/error"
+for shell in bash zsh; do
+  if ! command -v "$shell" >/dev/null 2>&1; then continue; fi
+  "$shell" -c 'clippath README.md' > "$CLIP_STDOUT"
+  cmp "$CLIP_DATA" <(printf '%s/README.md' "$PWD")
+  [[ ! -s "$CLIP_STDOUT" ]]
+done
+printf 'clippath path text and OSC 52 checks passed\n'
+
 # Verify the package declarations and the actual keymap without Python.
 ! grep -Eq '^[[:space:]]*"apt:(wl-clipboard|python3)"[[:space:]]*=' "$repo/.config/mise/config.toml" || exit 1
 awk '
