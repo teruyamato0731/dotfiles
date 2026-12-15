@@ -55,6 +55,16 @@ test ! -e "${tmp}/curl-called"
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim.lua" locked "${tmp}/git-fixture"
 
+# Use an isolated cache and start twice. The fixed theme may regenerate
+# its cache when selecting Classic; compare actual highlight colors both times.
+for _ in 1 2; do
+  check "${no_download[@]}" "${mise}" -C "${HOME}" exec -- env XDG_CACHE_HOME="${tmp}/theme-cache" \
+    "${nvim}" --headless -u "${config}/init.lua" -i NONE \
+    -l "${repo}/script/check_nvim.lua" theme
+  test -s "${tmp}/theme-cache/nvim/monokai-pro-classic.json"
+done
+test ! -e "${tmp}/curl-called"
+
 # Real language servers: use a separate Nvim process and disposable project.
 # The shell retains the fixture until all checks have exited.
 check env GIT_ALLOW_PROTOCOL= "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \

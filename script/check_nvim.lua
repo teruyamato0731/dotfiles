@@ -1,4 +1,59 @@
-local missing = arg[1] == "missing"
+local missing_theme = arg[1] == "missing-theme"
+local missing = arg[1] == "missing" or missing_theme
+
+local function check_theme()
+  local theme = require("monokai-pro")
+  local config = theme.get_config()
+  assert(config.filter == "classic", "Monokai Pro Classic filter not selected")
+  -- The fixed upstream revision reports monokai-pro for every filter.
+  assert(vim.g.colors_name == "monokai-pro" and vim.o.background == "dark")
+  assert(not config.transparent_background and not config.terminal_colors and not config.devicons)
+
+  local function color(group, field, expected)
+    local actual = vim.api.nvim_get_hl(0, { name = group, link = false })[field]
+    assert(actual == expected, ("%s.%s: expected #%06x, got %s"):format(
+      group, field, expected, actual and ("#%06x"):format(actual) or "nil"))
+  end
+  color("Normal", "bg", 0x232629)
+  color("@markup.raw.block.markdown", "bg", 0x202326)
+  color("@markup.raw.delimiter.markdown", "bg", 0x202326)
+  color("Normal", "fg", 0xf8f8f2)
+  color("Comment", "fg", 0x75715e)
+  color("Number", "fg", 0xbe84ff)
+  color("String", "fg", 0xe6db74)
+  color("Keyword", "fg", 0xf92672)
+  color("Function", "fg", 0xa6e22e)
+  color("@number", "fg", 0xbe84ff)
+  color("@lsp.type.number", "fg", 0xbe84ff)
+
+  local options = require("lualine").get_config().options
+  assert(not options.icons_enabled)
+  local upstream = require("lualine.themes.monokai-pro")
+  local expected = vim.deepcopy(upstream)
+  expected.normal.a.bg = "#57584f"
+  expected.normal.a.fg = "#f8f8f2"
+  expected.normal.b.fg = "#c0c1b5"
+  assert(vim.deep_equal(options.theme, expected), "Unexpected Lualine theme changes")
+  assert(upstream.normal.a.bg == "#e6db74", "Upstream Lualine theme was mutated")
+  color("lualine_a_normal", "bg", 0x57584f)
+  color("lualine_a_normal", "fg", 0xf8f8f2)
+  color("lualine_b_normal", "bg", 0x3b3c35)
+  color("lualine_b_normal", "fg", 0xc0c1b5)
+  color("lualine_a_visual", "bg", 0xbe84ff)
+  color("lualine_a_insert", "bg", 0xa6e22e)
+  color("lualine_a_command", "bg", 0xe6db74)
+  color("lualine_a_replace", "bg", 0xf92672)
+  assert(vim.fn.filereadable(vim.fs.joinpath(vim.fn.stdpath("cache"),
+    "monokai-pro-classic.json")) == 1, "Classic cache missing")
+  print("Neovim Monokai Classic highlight and lualine checks passed")
+end
+
+if arg[1] == "theme" then
+  check_theme()
+  vim.wait(100, function() return false end, 10)
+  assert(vim.v.errmsg == "", vim.v.errmsg)
+  return
+end
 assert(vim.fn.has("nvim-0.12") == 1, "Neovim 0.12+ required")
 assert(vim.v.errmsg == "", vim.v.errmsg)
 assert(vim.g.mapleader == " ")
@@ -23,19 +78,28 @@ assert(vim.fn.maparg("<Space>Y", "n") == '"+yy')
 assert(vim.fn.maparg("<Space>tt", "n") ~= "")
 
 if missing then
-  for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
+  for _, module in ipairs({ "monokai-pro", "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
     assert(not package.loaded[module], "Unexpected plugin load: " .. module)
   end
   assert(not package.loaded["config.lsp"], "Unexpected LSP setup")
   assert(not package.loaded["config.treesitter"], "Unexpected Treesitter setup")
-  assert(not vim.uv.fs_stat(vim.fs.joinpath(vim.fn.stdpath("data"), "dotfiles-treesitter")),
-    "Startup created parser directory")
+  if not missing_theme then
+    assert(not vim.uv.fs_stat(vim.fs.joinpath(vim.fn.stdpath("data"), "dotfiles-treesitter")),
+      "Startup created parser directory")
+  end
   assert(vim.o.showmode, "Fallback should keep the native mode indicator")
   assert(vim.fn.maparg("<Space>ff", "n") == "", "Unexpected picker mapping")
   local dir = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
-  assert(not vim.uv.fs_stat(dir), "Normal startup must not create the package directory")
+  assert(vim.g.colors_name ~= "monokai-pro", "Fallback must keep the stock colorscheme")
+  if missing_theme then
+    assert(vim.uv.fs_stat(vim.fs.joinpath(dir, "lualine.nvim")), "Existing plugin fixture missing")
+    assert(not vim.uv.fs_stat(vim.fs.joinpath(dir, "monokai-pro.nvim")),
+      "Normal startup installed the missing theme")
+  else
+    assert(not vim.uv.fs_stat(dir), "Normal startup must not create the package directory")
+  end
 else
-  for _, module in ipairs({ "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
+  for _, module in ipairs({ "monokai-pro", "which-key", "fzf-lua", "oil", "gitsigns", "lualine" }) do
     assert(package.loaded[module], "Plugin did not load: " .. module)
   end
   for _, executable in ipairs({ "fzf", "fd", "rg", "bat", "clangd-22", "ty", "ruff", "tombi", "tree-sitter" }) do
@@ -50,6 +114,7 @@ else
   assert(vim.fn.exists(":Gitsigns") == 2, "Gitsigns command unavailable")
   assert(require("lualine").get_config().options.globalstatus, "Lualine global statusline disabled")
   assert(not vim.o.showmode, "Duplicate mode indicator")
+  check_theme()
 
   local plugins = vim.pack.get(nil, { info = false })
   local lock = vim.json.decode(table.concat(vim.fn.readfile(

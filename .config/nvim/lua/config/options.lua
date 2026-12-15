@@ -25,5 +25,5 @@ opt.showmode = true
 opt.showmatch = true
 opt.laststatus = 2
 
--- Keep the stock colorscheme, filetype indentation, EditorConfig, and
--- unnamed register behavior. Project settings take precedence.
+-- Keep stock filetype indentation, EditorConfig, and unnamed register
+-- behavior. Project settings take precedence.

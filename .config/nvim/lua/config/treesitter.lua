@@ -3,7 +3,10 @@ local M = {}
 -- C++ queries inherit C queries; install both from the same locked plugin.
 -- Lua, Markdown (including inline Markdown), Vim and help use Nvim's
 -- bundled parsers. KDL is needed for mise USAGE comment highlighting.
-M.parsers = { "bash", "c", "cpp", "json", "kdl", "python", "toml", "yaml" }
+M.parsers = { "bash", "c", "cpp", "html", "json", "kdl", "python", "toml", "yaml" }
+
+-- HTML highlights inherit a query-only dependency from the locked plugin.
+local query_dependencies = { "html_tags" }
 
 local function install_dir()
   return vim.fs.joinpath(vim.fn.stdpath("data"), "dotfiles-treesitter")
@@ -22,6 +25,12 @@ local function pending()
   local root = install_dir()
   local queries = plugin_queries()
   local missing = {}
+  local function queries_match(lang)
+    local expected = vim.uv.fs_realpath(vim.fs.joinpath(queries, lang))
+    local actual = vim.uv.fs_realpath(vim.fs.joinpath(root, "queries", lang))
+    return expected and actual == expected
+      and vim.uv.fs_stat(vim.fs.joinpath(root, "queries", lang, "highlights.scm"))
+  end
   for _, lang in ipairs(M.parsers) do
     local spec = assert(specs[lang], "Unknown parser: " .. lang)
     local info = assert(spec.install_info, "Missing parser source: " .. lang)
@@ -29,16 +38,19 @@ local function pending()
       "Unexpected parser installation definition: " .. lang)
     local binary = vim.fs.joinpath(root, "parser", lang .. ".so")
     local revision = vim.fs.joinpath(root, "parser-info", lang .. ".revision")
-    local expected_queries = vim.uv.fs_realpath(vim.fs.joinpath(queries, lang))
-    local actual_queries = vim.uv.fs_realpath(vim.fs.joinpath(root, "queries", lang))
     local revision_stat = vim.uv.fs_stat(revision)
     local ok, lines = false, nil
     if revision_stat and revision_stat.type == "file" then
       ok, lines = pcall(vim.fn.readfile, revision)
     end
     if not vim.uv.fs_stat(binary) or not ok or lines[1] ~= info.revision
-      or not expected_queries or actual_queries ~= expected_queries
-      or not vim.uv.fs_stat(vim.fs.joinpath(root, "queries", lang, "highlights.scm")) then
+      or not queries_match(lang) then
+      missing[#missing + 1] = lang
+    end
+  end
+  for _, lang in ipairs(query_dependencies) do
+    assert(specs[lang] and not specs[lang].install_info, "Unexpected query dependency: " .. lang)
+    if not queries_match(lang) then
       missing[#missing + 1] = lang
     end
   end
@@ -100,7 +112,7 @@ function M.setup()
   vim.treesitter.language.register("bash", "sh")
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup("DotfilesTreesitter", { clear = true }),
-    pattern = { "sh", "bash", "c", "cpp", "json", "kdl", "python", "toml", "yaml", "lua", "markdown" },
+    pattern = { "sh", "bash", "c", "cpp", "html", "json", "kdl", "python", "toml", "yaml", "lua", "markdown" },
     callback = function(event)
       -- Native indentation, folding and LSP semantic tokens are unchanged.
       local started, err = pcall(vim.treesitter.start, event.buf)
