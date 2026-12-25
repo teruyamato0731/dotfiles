@@ -7,7 +7,8 @@ trap 'rm -rf -- "$fixture"' EXIT
 export GG_SCRIPT="$repo/bin/gg" GG_REAL_FZF="${1:-}" GG_REAL_BAT="${2:-}"
 export GG_LOG="$fixture/log" GG_PREVIEW="$fixture/preview" GG_TRANSCRIPT="$fixture/tty.log"
 export GG_MODE=select GG_ALL=false GG_QUERY='' GG_SELECTED=owner/second
-export GG_RELEASE="$fixture/release"
+export GG_RELEASE="$fixture/release" GG_CWD="$fixture/repositories with spaces/github.com"
+export GG_FUNCTIONS="$repo/.config/shell/functions.sh" GG_START="$fixture"
 export GH_FORCE_TTY=1 PATH="$fixture/bin:$PATH"
 unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE
 mkdir -p "$fixture/bin"
@@ -83,7 +84,17 @@ cat > "$fixture/bin/ghq" <<'GHQ'
 set -euo pipefail
 [[ "$#" == 2 && "$1" == get && "$2" == "https://github.com/$GG_SELECTED.git" ]]
 printf 'clone %s\n' "$2" >> "$GG_LOG"
-[[ "$GG_MODE" != clone-error ]] || exit 9
+if [[ "$GG_MODE" == missing-directory ]]; then
+  printf '%s\n' "$GG_CWD/missing"
+  exit 0
+fi
+if [[ "$GG_MODE" == clone-error ]]; then
+  # Even if a failed command writes a path, the shell must not cd.
+  printf '%s\n' "$GG_CWD/$GG_SELECTED"
+  exit 9
+fi
+mkdir -p "$GG_CWD/$GG_SELECTED"
+printf '%s\n' "$GG_CWD/$GG_SELECTED"
 GHQ
 cat > "$fixture/bin/bat" <<'BAT'
 #!/usr/bin/env bash
@@ -164,12 +175,13 @@ bash -c "${preview//\{3\}/$quoted}" >/dev/null
 printf '%s\n' "$selected_url"
 FZF
 chmod +x "$fixture/bin/"{gh,ghq,fzf,bat}
+ln -s "$GG_SCRIPT" "$fixture/bin/gg"
 cd "$fixture"
 bash -n "$GG_SCRIPT"
 
 expect_success() {
   : > "$GG_LOG"
-  "$GG_SCRIPT" "$@"
+  [[ "$("$GG_SCRIPT" "$@")" == "$GG_CWD/$GG_SELECTED" ]]
   [[ "$(cat "$GG_LOG")" == "$(printf 'fzf\napi %s\npages-complete\nview %s\nclone https://github.com/%s.git' "$GG_ALL" "$GG_SELECTED" "$GG_SELECTED")" ]]
 }
 expect_success
@@ -205,9 +217,56 @@ done
 GG_MODE=clone-error expect_exit 9
 [[ "$(tail -n1 "$GG_LOG")" == 'clone https://github.com/owner/second.git' ]]
 
+# The external helper keeps stdout as the ghq path. The function, sourced
+# in Bash and zsh, enters that path in the *calling* shell only on success.
+check_shell() {
+  local shell="$1" mode="$2" expected="$3" status=0
+  shift 3
+  : > "$GG_LOG"
+  # Variables in the command are evaluated by the calling shell under test.
+  # shellcheck disable=SC2016
+  GG_MODE="$mode" GG_EXPECTED="$expected" "$shell" -c '
+    source "$GG_FUNCTIONS"
+    builtin cd -- "$GG_START" || exit 99
+    result=0
+    gg "$@" || result=$?
+    [ "$result" -eq "$GG_EXPECTED" ] || exit 98
+    case "$GG_MODE" in
+      select) [ "$PWD" = "$GG_CWD/$GG_SELECTED" ] || exit 97 ;;
+      *) [ "$PWD" = "$GG_START" ] || exit 96 ;;
+    esac
+  ' gg "$@" || status=$?
+  [[ "$status" == 0 ]]
+}
+
+for shell in bash zsh; do
+  GG_QUERY=second check_shell "$shell" select 0 second
+  # Select the same repo again (the local directory already exists).
+  GG_QUERY=second check_shell "$shell" select 0 second
+  GG_ALL=true GG_QUERY=older GG_SELECTED=owner/older check_shell "$shell" select 0 --all older
+  check_shell "$shell" empty 0
+  check_shell "$shell" cancel 130
+  check_shell "$shell" api-error 7
+  check_shell "$shell" error 2
+  check_shell "$shell" clone-error 9
+  check_shell "$shell" missing-directory 1
+done
+
 if [[ -n "$GG_REAL_FZF" ]]; then
   [[ "$("$GG_REAL_FZF" --version)" == 0.75.0* ]]
   transcript="$fixture/tty.log"
+  export GG_PTY_SCRIPT="$fixture/gg-pty.zsh"
+  cat > "$GG_PTY_SCRIPT" <<'ZSH'
+source "$GG_FUNCTIONS"
+builtin cd -- "$GG_START" || exit 99
+result=0
+gg "$GG_QUERY" || result=$?
+case "$GG_MODE" in
+  real-select|real-typing) [[ "$PWD" == "$GG_CWD/$GG_SELECTED" ]] || exit 97 ;;
+  *) [[ "$PWD" == "$GG_START" ]] || exit 96 ;;
+esac
+exit "$result"
+ZSH
   wait_for() {
     local marker="$1" i
     for ((i=0; i<200; i++)); do
@@ -285,7 +344,8 @@ if [[ -n "$GG_REAL_FZF" ]]; then
     send_keys >&9 &
     sender=$!
     status=0
-    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; "$GG_SCRIPT" "$GG_QUERY"' "$transcript" <&9 9>&- || status=$?
+    # shellcheck disable=SC2016
+    TERM=xterm-256color timeout 35s script -qefc 'stty rows 30 cols 100; zsh -f "$GG_PTY_SCRIPT"' "$transcript" <&9 9>&- || status=$?
     sender_status=0
     wait "$sender" || sender_status=$?
     exec 9>&-

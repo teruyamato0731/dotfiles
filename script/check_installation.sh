@@ -87,7 +87,7 @@ done
 # the managed source command.
 test "$(grep -Fc -- 'source ~/.config/bash/dotfiles.bashrc' "$HOME/.bashrc")" -eq 1
 bash --noprofile --rcfile "$HOME/.bashrc" -ic \
-  '[[ "$GIT_PS1_SHOWDIRTYSTATE" == true ]] && declare -F gcd y lg >/dev/null'
+  '[[ "$GIT_PS1_SHOWDIRTYSTATE" == true ]] && declare -F gcd gg y lg >/dev/null'
 
 # Use an isolated Git config rather than changing the user's global config.
 git_config="$(mktemp)"
@@ -114,7 +114,8 @@ zsh -ic '
      " ${(j: :)git_user_commands} " == *" linetotal:count lines in tracked files "* ]]
 '
 
-# Verify the external editor binding after all zsh integrations load.
+# Verify the shared gg function and external editor binding after all zsh integrations load.
+zsh -ic '(( ${+functions[gg]} ))'
 zsh -ic '[[ "$(bindkey "^X^E")" == *" edit-command-line" ]]'
 
 # Verify both WezTerm context hooks are registered in an interactive shell.

@@ -30,6 +30,22 @@ gcd() {
   fi
 }
 
+# Get a GitHub repository and enter its local ghq directory.
+gg() {
+  local dir
+  # ghq get emits the full path of the repository on stdout; fzf and
+  # clone progress still use the terminal/stderr. command bypasses this wrapper.
+  dir="$(command gg "$@")" || return $?
+  [ -n "$dir" ] || return 0
+
+  if [ ! -d "$dir" ]; then
+    printf 'gg: invalid repository directory: %s\n' "$dir" >&2
+    return 1
+  fi
+
+  builtin cd -- "$dir" && pwd
+}
+
 # Launch yazi and follow its final working directory.
 y() {
   if ! command -v yazi >/dev/null 2>&1; then

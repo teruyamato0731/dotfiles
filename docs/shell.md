@@ -20,7 +20,7 @@ mise は `.config/bash` を `~/.config/bash` にリンクし、管理ブロッ�
 | Ctrl+X Ctrl+Y | `y`：Yazi の終了ディレクトリへ移動 |
 | Ctrl+X Ctrl+G | `lg`：lazygit の最終リポジトリへ移動 |
 
-Bash は bind -x、zsh は ZLE ウィジェットを使います。gcd・y・lg は現在のシェルで移動できますが、git wsw は worktree を VS Code で開く外部コマンドであり、親シェルの cwd は変更しません。
+Bash は bind -x、zsh は ZLE ウィジェットを使います。gcd・gg・y・lg は現在のシェルで移動できますが、git wsw は worktree を VS Code で開く外部コマンドであり、親シェルの cwd は変更しません。
 zsh の設定・追加キーは [zsh](zsh.md) を参照してください。
 
 旧配置の `~/.bashrc.custom` は自動削除されません。再インストールで既存の mise 管理ブロックを更新します。旧リンクは dotfiles 管理のものか確認し、独自設定をバックアップしてから必要に応じて整理してください。[移行手順（PR #60）](https://github.com/teruyamato0731/dotfiles/pull/60) を参照してください。
@@ -33,6 +33,7 @@ Bash の emacs モードでは標準の Ctrl+X Ctrl+E のままであり、エ�
 ## 共通関数
 
 - `gcd`：リポジトリの README を bat、ディレクトリツリーを eza でプレビュー。
+- `gg`：GitHub のリポジトリを選択して ghq で取得し、現在のシェルでそのディレクトリに移動。[CLI の使い方](tools.md) 参照。
 - `y`：一時 cwd ファイルを利用し、Yazi の終了ディレクトリに移動。[Yazi](yazi.md) 参照。
 - `lg`：正常終了時に有効な最終ディレクトリがあれば移動。[lazygit](lazygit.md) 参照。
 - WSL では BROWSER を Windows ブラウザに設定し、open を explorer.exe に委譲。
