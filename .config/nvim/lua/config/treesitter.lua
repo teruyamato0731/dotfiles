@@ -104,7 +104,7 @@ function M.setup()
     -- Keep Nvim's bundled parsers and ordinary syntax highlighting.
     vim.opt.runtimepath:remove(install_dir())
     vim.schedule(function()
-      vim.notify("Treesitter parsers not synchronized; run mise run nvim:sync", vim.log.levels.WARN)
+      vim.notify("Treesitter parsers not synchronized; run mise -C ~/dotfiles run nvim:sync", vim.log.levels.WARN)
     end)
     return false
   end

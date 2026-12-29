@@ -63,7 +63,7 @@ dev を使用する場合は `host` を `dev` に置き換えます。
 新しいシェルを開き、必要に応じて手動で実行します。
 
 ~~~bash
-mise -C "$HOME" run setup
+mise -C "$HOME/dotfiles" run setup
 ~~~
 
 共有 Git 設定の include を未登録の場合だけ追加し、GitHub CLI の有効な認証がない場合にブラウザ認証（Git の通信方式は SSH）を開始します。

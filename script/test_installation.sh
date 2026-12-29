@@ -51,7 +51,7 @@ bash "${repo}/install.sh" "${profile}"
     -l "$repo/script/check_nvim.lua" missing-theme
   test ! -e "$opt/monokai-pro.nvim"
   "$mise" -C "$HOME" exec -- env XDG_DATA_HOME="$fixture/data" XDG_CACHE_HOME="$fixture/cache" \
-    XDG_STATE_HOME="$fixture/state" bash "$repo/.config/mise/tasks/nvim/sync"
+    XDG_STATE_HOME="$fixture/state" bash "$repo/.mise/tasks/nvim/sync"
   for plugin in "$data/site/pack/core/opt/"*; do
     test "$(git -C "$plugin" rev-parse HEAD)" = "$(git -C "$opt/${plugin##*/}" rev-parse HEAD)"
   done

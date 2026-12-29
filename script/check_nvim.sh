@@ -44,7 +44,7 @@ exit 1
 EOF
 chmod +x "${tmp}/no-download/curl"
 no_download=(env GIT_ALLOW_PROTOCOL= PATH="${tmp}/no-download:${PATH}" DOTFILES_TEST_CURL_MARKER="${tmp}/curl-called")
-check "${no_download[@]}" "${mise}" -C "${HOME}" run nvim:sync
+check "${no_download[@]}" "${mise}" -C "${HOME}/dotfiles" run nvim:sync
 check "${no_download[@]}" "${mise}" -C "${HOME}" exec -- "${nvim}" --headless -u "${config}/init.lua" -i NONE \
   -l "${repo}/script/check_nvim_treesitter.lua"
 # Test fallback with the real locked plugin but an empty parser data dir.

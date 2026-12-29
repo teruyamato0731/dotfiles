@@ -67,8 +67,23 @@ else
 fi
 bash "${repo}/script/check_clipboard.sh" "$("${mise}" -C "${HOME}" which yazi)"
 
-# Discover the manual task without executing it through mise.
-"${mise}" -C "${HOME}" tasks info setup >/dev/null
+# Discover dotfiles-only tasks without executing them through mise.
+"${mise}" -C "${repo}" tasks info setup >/dev/null
+"${mise}" -C "${repo}" tasks info nvim:sync >/dev/null
+for task in bootstrap bootstrap:dev bootstrap:host bootstrap:completions bootstrap:fonts bootstrap:tio bootstrap:wezterm nvim:sync setup; do
+  if "${mise}" -C "${HOME}" tasks info "$task" >/dev/null 2>&1; then
+    printf 'Unexpected global dotfiles task: %s\n' "$task" >&2
+    exit 1
+  fi
+done
+(
+  fixture="$(mktemp -d)"
+  trap 'rm -rf -- "$fixture"' EXIT
+  printf '[tasks.build]\nrun = "true"\n' > "$fixture/mise.toml"
+  "${mise}" trust "$fixture/mise.toml"
+  test "$("${mise}" -C "$fixture" tasks ls --hidden --name-only)" = build
+)
+printf 'Dotfiles task scope checks passed\n'
 bash "${repo}/script/check_setup.sh"
 bash "${repo}/script/check_gsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
 bash "${repo}/script/check_git_wsw.sh" "$("${mise}" -C "${HOME}" which fzf)"
