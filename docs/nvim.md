@@ -20,7 +20,7 @@ dotfiles の変更を取得後、ツール・プラグイン・パーサを同�
 
 ~~~bash
 mise -C "$HOME" install
-mise -C "$HOME" run nvim:sync
+mise -C "$HOME/dotfiles" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ~~~
 
@@ -255,7 +255,7 @@ bootstrap または明示的な nvim:sync でパーサを同期します。バ�
 
 [monokai-pro.nvim](https://github.com/loctvl842/monokai-pro.nvim) の Classic フィルターを採用し、bat・Yazi の Monokai Extended に近づけます。リビジョンは `a68e38b8e55d69a215d0f02598900a79c356da9d` に固定し、通常背景 #232629（WezTerm と同色）、補助背景（dark1） #202326、通常文字 #f8f8f2、紫 #be84ff、コメント #75715e を上書きします。Markdown のコードブロックとその区切りの背景は dark1 を利用し、通常背景よりわずかに暗くします。端末パレット・アイコンはテーマから変更しません。Lualine は専用テーマ、fzf-lua は Neovim の色を利用します。
 
-既存環境では変更取得後、他の Neovim を終了して `mise -C "$HOME" run nvim:sync` を実行してください。未同期の場合は従来どおり基本設定・標準テーマにフォールバックします。
+既存環境では変更取得後、他の Neovim を終了して `mise -C "$HOME/dotfiles" run nvim:sync` を実行してください。未同期の場合は従来どおり基本設定・標準テーマにフォールバックします。
 
 構文解析・Tree-sitter capture・LSP セマンティックトークンにより着色対象が異なるため、bat とすべてのトークンの色が一致することは保証しません。Markdown に限り太字 #f92672（bold）、斜体 #e42e70（italic）、見出し #fd971f（既存スタイルを維持）を上書きします。その他はテーマの定義を利用し、太字と斜体の重なりは標準の Tree-sitter capture の合成に委ねます。
 
@@ -272,7 +272,7 @@ Neovim がプロバイダを自動選択します。端末が対応し、優先�
 通常起動では導入・更新しません。欠損やロックとの不一致がある場合は警告して基本設定で起動します。変更取得後に他の Neovim を終了し、明示的に同期します。
 
 ~~~bash
-mise -C "$HOME" run nvim:sync
+mise -C "$HOME/dotfiles" run nvim:sync
 ~~~
 
 不足する固定プラグインを導入し、異なるリビジョンを復元して Tree-sitter を同期します。ロックファイルは更新しません。管理外・追跡済み変更のある checkout は拒否します。ネイティブ vim.pack と Git を利用します。
@@ -291,7 +291,7 @@ mise -C "$HOME" run nvim:sync
 
 ~~~bash
 nvim --version
-mise -C "$HOME" run nvim:sync
+mise -C "$HOME/dotfiles" run nvim:sync
 bash ~/dotfiles/script/check_nvim.sh
 ~~~
 
@@ -310,7 +310,7 @@ CI は実際のデスクトップクリップボード転送・キー伝達・�
 | 症状 | 最初に確認すること |
 | --- | --- |
 | 起動時の警告・エラー | :messages、:checkhealth、nvim --clean |
-| プラグイン・パーサ不足 | Neovim を終了して mise -C "$HOME" run nvim:sync |
+| プラグイン・パーサ不足 | Neovim を終了して mise -C "$HOME/dotfiles" run nvim:sync |
 | LSP 未接続 | :set filetype?、:checkhealth vim.lsp、プロジェクト環境 |
 | ハイライト | :checkhealth vim.treesitter、:InspectTree |
 | クリップボード | :checkhealth vim.provider、端末の貼り付け |

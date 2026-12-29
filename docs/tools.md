@@ -5,20 +5,22 @@
 
 ## bootstrap とプロファイル
 
-既存環境に設定・ツールを再適用する場合は適切なプロファイルを選びます。
+既存環境に設定・ツールを再適用する場合は適切なプロファイルを選びます。初回はリポジトリ側の設定を確認し、必要に応じて `mise trust "$HOME/dotfiles/mise.toml"`（host は `mise.host.toml` も）を実行してください。
 
 ~~~bash
-mise -C "$HOME" -E dev bootstrap
-mise -C "$HOME" -E host bootstrap
+mise -C "$HOME/dotfiles" -E dev bootstrap
+mise -C "$HOME/dotfiles" -E host bootstrap
 ~~~
 
-dev は共有設定、host は追加で `config.host.toml` を読み込みます。組み込みの bootstrap は宣言的リソースの適用後、選択された bootstrap タスクを実行します。
+dev は共有設定、host は追加で `config.host.toml` と `mise.host.toml` を読み込みます。組み込みの bootstrap は宣言的リソースの適用後、選択された bootstrap タスクを実行します。
+
+共通ツール・設定は従来どおりグローバルですが、dotfiles 専用タスクはリポジトリルートの `mise.toml`、`mise.host.toml`、`.mise/tasks/` に分離しています。他のリポジトリのタスク一覧や補完には現れません。既存環境でも dotfiles を更新すれば、管理済みの mise 設定はシンボリックリンクを通じて切り替わります。手動タスクは `mise -C "$HOME/dotfiles" run ...` で実行します。
 
 パッケージ・ツール・dotfiles の導入後、追加構築タスクのみを再実行するには次を使います。
 
 ~~~bash
-mise -C "$HOME" run bootstrap:dev
-mise -C "$HOME" run bootstrap:host
+mise -C "$HOME/dotfiles" run bootstrap:dev
+mise -C "$HOME/dotfiles" run bootstrap:host
 ~~~
 
 host タスクは dev に依存し、フォント・tio・WezTerm を追加します。wl-clipboard は host の宣言的パッケージとして導入されます。直接実行しても host 設定の選択や宣言的リソースの適用は行いません。
@@ -28,7 +30,7 @@ host タスクは dev に依存し、フォント・tio・WezTerm を追加し�
 インストール後は新しいシェルで手動実行します。
 
 ~~~bash
-mise -C "$HOME" run setup
+mise -C "$HOME/dotfiles" run setup
 ~~~
 
 共有 Git 設定の include と必要な GitHub 認証を行う対話タスクです。

@@ -124,7 +124,7 @@ function M.load()
   if not ok then
     vim.schedule(function()
       vim.notify("Neovim plugins not loaded: " .. tostring(err)
-        .. "\nRun mise run nvim:sync or see docs/nvim.md.", vim.log.levels.WARN)
+        .. "\nRun mise -C ~/dotfiles run nvim:sync or see docs/nvim.md.", vim.log.levels.WARN)
     end)
     return false
   end

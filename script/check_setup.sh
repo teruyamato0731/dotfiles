@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-setup_task="${repo}/.config/mise/tasks/setup"
+setup_task="${repo}/.mise/tasks/setup"
 fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 

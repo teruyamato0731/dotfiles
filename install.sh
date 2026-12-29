@@ -9,7 +9,7 @@ set -euo pipefail
 # Usage:
 #   ./install.sh [dev|host]
 # After installation, start a new shell and run personal setup manually:
-#   mise -C "$HOME" run setup
+#   mise -C "$HOME/dotfiles" run setup
 
 # Logging functions
 info() {
@@ -115,19 +115,21 @@ bootstrap_mise() {
   mise_dir="$(dirname "${mise}")"
   mise_config_dir="${HOME}/.config/mise"
   "${mise}" trust "${mise_config_dir}/config.toml"
+  "${mise}" trust "${DOTFILES_DIR}/mise.toml"
   if [[ "${profile}" == host ]]; then
     "${mise}" trust "${mise_config_dir}/config.host.toml"
+    "${mise}" trust "${DOTFILES_DIR}/mise.host.toml"
   fi
   # Select dev explicitly even though it uses the base config, so an
   # inherited MISE_ENV or saved host environment does not select host.
   PATH="${mise_dir}:${PATH}" \
-    "${mise}" -C "${HOME}" -E "${profile}" bootstrap --yes
+    "${mise}" -C "${DOTFILES_DIR}" -E "${profile}" bootstrap --yes
 }
 
 post_instructions() {
   info "Dotfiles installation completed successfully."
   echo "Start a new shell and run the following command for personal setup:"
-  printf '  mise -C "$HOME" run setup\n'
+  printf '  mise -C "$HOME/dotfiles" run setup\n'
 }
 
 main() {

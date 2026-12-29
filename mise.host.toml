@@ -1,0 +1,3 @@
+[tasks.bootstrap]
+description = "Run host setup tasks after mise bootstrap"
+depends = ["bootstrap:host"]

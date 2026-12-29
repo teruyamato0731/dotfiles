@@ -6,7 +6,7 @@
 インストール後、新しいシェルで個人設定タスクを手動実行します。
 
 ~~~bash
-mise -C "$HOME" run setup
+mise -C "$HOME/dotfiles" run setup
 ~~~
 
 タスクはグローバルの `include.path` にリテラルの `~/.config/git/dotfiles.gitconfig` を未登録の場合だけ追加します。他の include は維持し、読み取りエラー時は中断します。チルダを展開せず保存することで HOME が異なる環境でも同じ設定を利用できます。

@@ -17,9 +17,10 @@ Ubuntu 26.04 LTS 向けの個人用 dotfiles と開発ツールを管理する�
 | パス | 役割 |
 | --- | --- |
 | install.sh | APT 前提パッケージ、mise、リンクを準備しプロファイルを選択して bootstrap |
-| .config/mise/config.toml | 共通ツール・バージョン・環境変数・alias・dotfiles・タスク依存関係の管理元 |
-| .config/mise/config.host.toml | host 固有の設定・bootstrap の選択 |
-| .config/mise/tasks/ | File task（bootstrap の追加処理、Neovim 同期、手動 setup） |
+| .config/mise/config.toml | 共通ツール・バージョン・環境変数・alias・dotfiles の管理元 |
+| .config/mise/config.host.toml | host 固有の宣言的設定 |
+| mise.toml、mise.host.toml | dotfiles 専用タスクの依存関係とプロファイル選択 |
+| .mise/tasks/ | File task（bootstrap の追加処理、Neovim 同期、手動 setup） |
 | .config/bash/dotfiles.bashrc | Bash の対話設定・関数 |
 | .config/git/dotfiles.gitconfig | Git 共有設定 |
 | .config/zsh/ | zsh の分割設定 |
@@ -38,7 +39,7 @@ Ubuntu 26.04 LTS 向けの個人用 dotfiles と開発ツールを管理する�
 - mise タスク：コマンドや条件分岐が必要な bootstrap 処理。
 - install.sh：初期前提パッケージと bootstrap の調整に限定。
 
-手動の個人設定は `mise -C "$HOME" run setup` に集約し、bootstrap の依存・インストーラ・Docker/Dev Container の自動処理に組み込まない。認証・SSH 鍵に関する操作は利用者の対話操作に委ねる。Git author identity は利用者が設定する。
+手動の個人設定は `mise -C "$HOME/dotfiles" run setup` に集約し、bootstrap の依存・インストーラ・Docker/Dev Container の自動処理に組み込まない。認証・SSH 鍵に関する操作は利用者の対話操作に委ねる。Git author identity は利用者が設定する。
 include.path のチルダは展開せず保存する。既存設定の読み取り失敗を未設定扱いしない。
 
 同じ設定を複数層で管理するのは必要な場合のみとし理由を記載する（VS Code の推奨拡張と Dev Container の自動導入は用途が異なる）。ツールバージョンは既存方式で固定し、固定値を無断で latest などの浮動値に変更しない。C/C++ のフォーマット・ビルド・言語固有の設定は各プロジェクトで管理する。
